@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hard-Coding a Transformer Into an FPGA · David Farrell</title>
+  <meta name="description" content="Testing an idea someone mentioned about baking fixed transformer weights directly into FPGA fabric—from weight entropy and neuron permutations to Verilator, Vivado synthesis targeting the KV260, and LUTRAM codebook streaming.">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .prose > p:not(.tombstone) { text-align: justify; hyphens: auto; }
+    .table-wrap table { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="field-note"><main>
+  <div class="topline">
+    <a href="../index.html">David Farrell</a>
+    <nav>
+      <a href="../about/index.html">About</a>
+      <a href="../projects/index.html">Projects</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../mathematics/index.html">Mathematics</a>
+      <a href="../contact/index.html">Contact</a>
+    </nav>
+  </div>
+  <p class="crumb"><a href="index.html">← Field Notes</a></p>
+
+  <section class="page">
+    <div class="eyebrow">Field note · 28 November 2026</div>
+    <h1 class="page-title">Hard-Coding a Transformer Into an FPGA</h1>
+    <p class="section-note">An acquaintance wondered whether baking a fixed, quantised model straight into FPGA logic could deliver absurd generation speeds; I asked Gemini 4 Neon to test the idea on real weights in Verilator and Vivado targeting my KV260.</p>
+  </section>
+
+  <section class="prose" id="the-remark">
+    <p>Someone I was talking to remarked that if your transformer weights are fixed—especially once quantised—you shouldn't have to build a general-purpose matrix cruncher on an FPGA at all. Instead, you could exploit whatever patterns, symmetries and low value-cardinality live inside a specific model's weights, hard-code the whole thing into bespoke logic with heavy per-case optimisation, and maybe end up with absurd token-generation speed as a result. My gut feeling was that there would be some genuinely clever tricks you could pull—permuting neurons to expose structure, factoring shared values, storing pieces in BRAM as ROM—while the scaling laws would probably kill the vision for large models, so I asked Gemini 4 Neon to evaluate the whole idea systematically on real tiny-to-medium-small pretrained transformers in simulation and synthesis.</p>
+    <p>In hindsight, the thing I was asking it to do - find regularities in the trained weights which would allow us to describe this particular model in considerably less FPGA fabric than you'd otherwise need - is necessarily an act of compression. And if you could compress the weights further, well, you'd just compress the weights! Which leaves the rather interesting question of how expensive a decompressor you've just invented, given that you get to do the matrix multiplication as part of decompressing them.</p>
+    <p>Incidentally, I wrote BF16 in my first prompt, by which I meant, of course, that a weight could take on one of 16 values (i.e. something like FP4), so Neon ended up doing the exercise for BF16 as well. I had it target <code>xczu5ev-fbvb900-2-e</code> in Vivado so I'd have some idea of what I could fit on the Kria KV260 sitting on my desk.</p>
+  </section>
+
+  <section class="prose" id="weight-entropy">
+    <h2>Do real transformer weights hide exploitable patterns?</h2>
+    <p>Neon downloaded three pretrained checkpoints—<a href="https://huggingface.co/roneneldan/TinyStories-1M">TinyStories-1M</a> (0.39M linear weights once you exclude embeddings and causal-mask buffers), <a href="https://huggingface.co/HuggingFaceTB/SmolLM2-135M">SmolLM2-135M</a> (106.2M linear weights), and <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B">Qwen2.5-0.5B</a> (357.8M linear weights)—and also sampled a local copy of <a href="https://huggingface.co/Qwen/Qwen3.5-4B">Qwen3.5-4B</a> (4.02B linear weights). For the last column Neon multiplied the number of linear weights by the Shannon entropy of the individual weight values. You could shuffle the weights and get exactly the same number, which is a bit of a problem given that it's the arrangement of the weights I was hoping to exploit.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Linear Params</th>
+            <th>BF16 Unique / Row</th>
+            <th>BF16 H (b/wt)</th>
+            <th>INT4 H (b/wt)</th>
+            <th>INT4 Zero %</th>
+            <th>Ternary H (b/wt)</th>
+            <th>Marginal Entropy Size (BF16 / INT4 / Ternary)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>TinyStories-1M</td><td>0.39M</td><td>96.2%</td><td>10.25</td><td>3.43</td><td>15.8%</td><td>1.58</td><td>0.50 / 0.17 / 0.08 MB</td></tr>
+          <tr><td>SmolLM2-135M</td><td>106.17M</td><td>72.3%</td><td>10.56</td><td>3.31</td><td>18.5%</td><td>1.58</td><td>140.1 / 43.9 / 21.0 MB</td></tr>
+          <tr><td>Qwen2.5-0.5B</td><td>357.83M</td><td>55.2%</td><td>10.54</td><td>3.30</td><td>18.5%</td><td>1.58</td><td>471.5 / 147.4 / 70.9 MB</td></tr>
+          <tr><td>Qwen3.5-4B</td><td>4,018.93M</td><td>41.1%</td><td>10.53</td><td>3.35</td><td>17.0%</td><td>1.58</td><td>5,288 / 1,682 / 796 MB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Where it does help to know what the weights are in advance is in deciding which bits of arithmetic to leave out altogether. Say I have two outputs which both want <code>x₃ − x₇</code> as part of their respective dot products - I can do the subtraction once and wire the result into both adder trees. With ternary weights, where all I can do with an input is add it, subtract it or ignore it, Neon was able to get rid of about half the adders this way.</p>
+    <p>I was particularly interested in whether you could get more mileage out of this by shuffling neurons about (provided, of course, you undo the shuffle wherever somebody else wants the result). Neon tried reordering the rows and columns of a 512 × 512 slice of SmolLM2's <code>gate_proj</code> to put similar weights next to one another. Of the 81 ways of arranging four ternary weights, the average number of distinct patterns it found down the 512 rows for any four adjacent columns taken as a block went from 80.3 to 80.2. With six weights to a block it went from 359.4 to 356.9, and for FP4, <code>zlib -9</code> managed 4.28 bits per 4-bit weight either way.</p>
+  </section>
+
+  <section class="prose" id="vivado-hardcoded">
+    <h2>How much of the model fits?</h2>
+    <p>Rather than guessing area from textbook formulas, Neon generated six pipelined SystemVerilog matrix-vector architectures directly from a real slice of SmolLM2-135M (<code>model.layers.0.self_attn.q_proj</code>), verified all six bit-exact against NumPy in Verilator, and ran out-of-context synthesis in Vivado targeting <code>xczu5ev-fbvb900-2-e</code> with a 300 MHz clock constraint. All the frequencies here are estimates from post-synthesis timing, which Neon also used to calculate the throughput columns - none of these designs had been placed and routed, let alone clocked on the board.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Architecture (Real SmolLM2 Weights)</th>
+            <th>Tile</th>
+            <th>CLB LUTs</th>
+            <th>LUTs / Wt</th>
+            <th>DSP48E2</th>
+            <th>BRAM36</th>
+            <th>Estimated MHz</th>
+            <th>GOPS</th>
+            <th>GOPS / kLUT</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>generic_dsp_64x64</code> (BRAM, 64 cyc/MVM)</td><td>64×64</td><td>7,182</td><td>1.75</td><td>0</td><td>7.5</td><td>313.3</td><td>40.1</td><td>5.6</td></tr>
+          <tr><td><code>bf16_const_16x64</code> (block-fixed spatial)</td><td>16×64</td><td>309</td><td>0.30</td><td>1,030</td><td>0</td><td>43.1</td><td>88.2</td><td>—</td></tr>
+          <tr><td><code>int8_factored_16x64</code> (bucketed spatial)</td><td>16×64</td><td>23,519</td><td>22.97</td><td>104</td><td>0</td><td>68.8</td><td>141.0</td><td>6.0</td></tr>
+          <tr><td><code>int4_factored_64x64</code> (7 buckets spatial)</td><td>64×64</td><td>25,431</td><td>6.21</td><td>0</td><td>0</td><td>357.0</td><td>2,924.7</td><td>115.0</td></tr>
+          <tr><td><code>ternary_raw_64x64</code> (unrolled adders)</td><td>64×64</td><td>17,310</td><td>4.23</td><td>0</td><td>0</td><td>261.5</td><td>2,142.3</td><td>123.8</td></tr>
+          <tr><td><code>ternary_cse_64x64</code> (cross-row CSE)</td><td>64×64</td><td>9,963</td><td>2.43</td><td>0</td><td>0</td><td>278.5</td><td>2,281.3</td><td>229.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>I rather like the 64 × 64 INT4 version, which Vivado reckoned might do the entire matrix-vector multiply every clock at 357 MHz, without using a single DSP. Sharing those subexpressions in the ternary version brought it down from 17,310 LUTs to 9,963 at an estimated 278.5 MHz, at which point it occurred to me to work out how many weights I could fit if I devoted the entire FPGA to doing this.</p>
+    <p>At 2.43 LUTs per weight, 117,120 LUTs buys me all of 48,000 ternary weights. That's about 9.5 KB at the 1.58 bits per weight in the entropy table, or 12 KB if I just put four of them in a byte. At that same two bits per weight I can fit 11.8 million of them in the 2.95 MB of URAM and BRAM on the very same part, and I still have all my LUTs.</p>
+  </section>
+
+  <section class="prose" id="vq-lut">
+    <h2>What can I put in a LUT instead?</h2>
+    <p>Suppose I only allow myself 64 different combinations of four weights, so I can store the index of the combination I want in six bits (1.5 bits per weight). Now, for any four inputs, there are only 64 possible answers to the question “what do I multiply these by and add up?” and I'm going to be asking it again for every output row. So Neon built a little circuit to work out all 64 answers and put them in LUTRAM, twice over, so that while I'm looking up the answers for this lot of inputs it can be working on the next lot.</p>
+    <p>I should probably mention, before anyone gets too excited about the 1.5-bit column further down the page, that when Neon actually tried rounding groups of four SmolLM2 weights to the nearest of 64 such combinations, the perplexity went through the roof. Even allowing four bits per weight (two successive lookups in tables of 256 entries, the second to approximate the error in the first), it went from 11.53 to 21.17.</p>
+    <p>Getting Vivado to put the answers in LUTRAM took a couple of goes, as writing four of them per clock into an unpacked two-dimensional array got us about 27,000 LUTs and 9,000 <code>MUXF7</code>s. Neon split each lane's table into four little 32 × 16 memories with one write port apiece (the extra address bit being which of the two lots of answers you want), at which point Vivado inferred 160 <code>RAM32M16</code>s.</p>
+    <p>For <em>one</em> 32-lane core, <code>vq_lut6_c64_mvm</code>, Vivado reported 5,847 LUTs including the distributed RAM, three BRAM36s and no DSPs, with an out-of-context post-synthesis timing estimate of 265.3 MHz. Neon's 600–750 GOPS for a collection of these occupying about 60% of the part is an extrapolation - we'd still have to get all of them routed and keep them fed.</p>
+  </section>
+
+  <section class="prose" id="ddr-streaming">
+    <h2>What happens when you stream codebooks from DDR4 or HBM?</h2>
+    <p>I asked Neon how quickly I might get tokens out of this arrangement if I had to go off-chip for the indices. These are all <strong>analytical estimates of batch-one decode speed</strong>, including the RTX 4090 column. Neon allowed for reading an 8-bit KV cache at a context length of 512, and an asterisk means the modelled linear weights fit on chip.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Active Linear Params (Example)</th>
+            <th>KV260 1.5 b/wt (tok/s)</th>
+            <th>KV260 2.0 b/wt (tok/s)</th>
+            <th>KV260 4.0 b/wt (tok/s)</th>
+            <th>Alveo U280 2.0 b/wt (tok/s)</th>
+            <th>RTX 4090 INT4 (tok/s)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>0.4M (TinyStories-1M)</td><td><strong>156,000*</strong></td><td><strong>154,000*</strong></td><td><strong>145,000*</strong></td><td><strong>296,000*</strong></td><td>12,400</td></tr>
+          <tr><td>10M (Draft / Tiny)</td><td><strong>49,300*</strong></td><td>3,520</td><td>2,190</td><td><strong>167,000*</strong></td><td>7,790</td></tr>
+          <tr><td>50M (Micro-LLM)</td><td>1,230</td><td>986</td><td>532</td><td><strong>93,300*</strong></td><td>5,130</td></tr>
+          <tr><td>106M (SmolLM2-135M)</td><td>548</td><td>445</td><td>245</td><td><strong>46,400*</strong></td><td>2,660</td></tr>
+          <tr><td>358M (Qwen2.5-0.5B)</td><td>200</td><td>156</td><td>79</td><td>3,810</td><td>2,100</td></tr>
+          <tr><td>900M (Llama-3.2-1B / 10B-A1B MoE)</td><td>80</td><td>62</td><td>32</td><td>1,550</td><td>1,330</td></tr>
+          <tr><td>2.8B (Qwen-3B / 30B-A3B MoE)</td><td>26</td><td>20</td><td>10</td><td>505</td><td>456</td></tr>
+          <tr><td>7.0B (Llama-8B / Qwen-7B)</td><td>10.5</td><td>8.1</td><td>OOM (&gt;4 GB)</td><td>205</td><td>205</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>If you follow the KV260 1.5-bit column down from 10 million to 50 million weights you get a factor of 40 drop in tokens per second for a factor of five increase in work, because somewhere in there you've run out of URAM and have to go out to DDR4. At two bits per weight you're already out there at 10 million. As for getting the KV260's onboard Mali-400 MP2 to help, I think I'll leave it to draw the terminal window.</p>
+    <p>Much as I'd like to know what I'd do with 150,000 tokens per second of TinyStories bedtime stories, what I've actually got as far as is a Verilator-verified, Vivado-clean core doing a 256 × 64 matrix-vector multiply in 266 clocks, bit for bit in agreement with Neon's reference for the quantised weights. I'd still have to wrap it in AXI, place and route it and see how quickly I can get data in and out of it on the board.</p>
+    <p class="tombstone" aria-label="End of note">□</p>
+  </section>
+
+  <footer>© 2026 David Farrell · <a href="index.html">back to field notes</a></footer>
+</main></body>
+</html>

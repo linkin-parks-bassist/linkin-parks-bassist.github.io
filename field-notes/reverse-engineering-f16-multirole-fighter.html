@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reverse Engineering F-16 Multirole Fighter · David Farrell</title>
+  <meta name="description" content="Following a flight simulation tick through a native C/SDL reconstruction of F-16 Multirole Fighter.">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="field-note"><main>
+  <div class="topline">
+    <a href="../index.html">David Farrell</a>
+    <nav>
+      <a href="../about/index.html">About</a>
+      <a href="../projects/index.html">Projects</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../mathematics/index.html">Mathematics</a>
+      <a href="../contact/index.html">Contact</a>
+    </nav>
+  </div>
+  <p class="crumb"><a href="index.html">← Field Notes</a></p>
+
+  <section class="page">
+    <div class="eyebrow">Field note · 19 December 2026</div>
+    <h1 class="page-title">Reverse Engineering F-16 Multirole Fighter</h1>
+    <p class="section-note">I’m trying to get the flight model in <em>F-16 Multirole Fighter</em> running natively in C, right down to the order in which it does the arithmetic.</p>
+  </section>
+
+  <section class="prose">
+    <p>At what point, in the course of flying an F-16, do I get around to calculating the lift? Somewhat after I’ve moved the aeroplane, as it turns out (which does rather invite the question of what on earth I’ve been using to move the aeroplane).</p>
+    <p>I’m hugely nostalgic about <em>F-16 Multirole Fighter</em>, and I’d quite like to know how on earth they got all this going on the PCs of the day. When I come across a particularly ingenious bit of arithmetic in the course of drawing the cockpit, for instance, I’d love to know what it would have cost them on the hardware of the time to do it the obvious way.</p>
+    <p>My other reason for doing this is that, now that we’re in the agentic era and code flows like a liquid, I’d like my own native C version of the game so I can have some fun making really rather silly modifications to the aeroplane. I’ve no intention of distributing any of it or making any money out of it in any way, shape or form.</p>
+    <p>I’ve had agents working backwards from <em>F-16 Multirole Fighter</em>, with a view to understanding how the original game worked well enough to run it natively. GPT-6.3 Astra went back over the decompiler output summary and the agents’ C for this write-up. Having unpacked <code>F16.EXE</code> (32-bit x86, Windows), we have, according to <a href="https://ghidra-sre.org/">Ghidra</a>, successfully decompiled 3,371 of 3,371 functions, which is a wonderfully encouraging statistic to be presented with at the commencement of the work.</p>
+    <figure class="fig">
+      <a href="f16-front-quarter.png"><img src="f16-front-quarter.png" width="640" height="312" style="width:100%;height:auto" alt="The F-16 on the runway seen from above and off the nose, with the undercarriage down."></a>
+      <figcaption>On the runway in the native C/SDL reconstruction.</figcaption>
+    </figure>
+    <p>There are effectively two lots of C, one of which I’d like to keep looking fairly horrible, inasmuch as I’d like to be able to get from an address in the executable to the corresponding bit of C without having to undo somebody’s understanding of what the thing does. In the other (<code>model/</code>) we get to call something <code>flight_core_tick</code> and commit ourselves to an understanding of what it does, which we can then be wrong about.</p>
+    <h2>Moving the aeroplane</h2>
+    <p>In <code>model/flight_core.c</code> the controls have already had a go at moving the control surfaces (subject to whatever is wrong with the aeroplane) by the time we get to the engine, which is supplied with, amongst other things, the altitude we’re <em>at</em>. Having got a value for thrust we clear the accumulated forces and add them up again, at which point the distinction between clearing the sum and clearing the things we’re about to sum becomes fairly pertinent.</p>
+    <p>We already have values for lift and drag from the previous trip through here. Having integrated the momentum and position, and rotated the aeroplane, we take up the new mass, work out how dense the air is where we’ve got to and refresh the velocity. It’s <em>here</em> that we calculate the drag and lift, with the relative airflow getting its turn right at the end. One could tidy this up quite considerably by moving all the aerodynamics up to where we’re adding up the forces and, in the process, potentially end up flying a slightly different aeroplane.</p>
+    <p>There’s a rather nice answer to a related question in <code>model/entity_pool.c</code> — if, whilst going through a list of things in the world, I manufacture another thing, am I going to come across it further down the list? Each pool has its own free list from which I can have an entry straight away, but when I’ve finished setting it up it goes on that pool’s list of new entries. There’s a corresponding arrangement for getting rid of things, including a bit to stop me getting rid of the same thing twice. Come clean-up time, for each pool we splice the retirees out of a doubly linked list and return them to their respective free lists before splicing the newcomers in at the head. There’s only <em>one</em> active list, shared amongst the pools.</p>
+    <figure class="fig">
+      <a href="f16-wingman.png"><img src="f16-wingman.png" width="640" height="360" style="width:100%;height:auto" alt="An F-16 flying low between misty hills, seen from behind with its afterburner lit."></a>
+      <figcaption>My wingman in the native C/SDL reconstruction.</figcaption>
+    </figure>
+    <h2>Looking out the window</h2>
+    <figure class="fig">
+      <a href="f16-panel-level.png"><img src="f16-panel-level.png" width="1920" height="1080" style="width:100%;height:auto" alt="Cockpit view with the HUD projected over the ridge ahead and the instrument panel below."></a>
+      <figcaption>The little circle with wings in the HUD tells me where I’m going, which needn’t be where I’m pointing.</figcaption>
+    </figure>
+    <p>It’s quite possible to get the heading tape looking right in a still and learn absolutely nothing about whether the angle of attack indication comes up when it should — the landing symbology, for instance, cares both about the position of the undercarriage and whether or not we’re on the ground.</p>
+    <p>For the F9 LANTIRN overlay the agents got as far as comparing the projection with the original routine at <code>00407bc0</code> over 4,233 cases, as well as comparing 64 frames of texture data. In the cockpit the picture is drawn in eight pieces, the rectangles for which come out of <code>F16PANEL.VHB</code>.</p>
+    <p>My favourite detail in the navigation overlay is what happens to green. In a packed RGB565 pixel, the six bits of green straddle the two bytes. To darken the picture underneath the panel we look up the contribution from each byte separately and add the results together, by which time we’ve already truncated each of the two contributions to green. Consequently, even if I go to the trouble of getting myself a 16-bit framebuffer, I can still get the wrong green by multiplying it by the right number just once.</p>
+    <figure class="fig">
+      <a href="f16-panel-banked.png"><img src="f16-panel-banked.png" width="1920" height="1080" style="width:100%;height:auto" alt="The same cockpit in a steep bank, with sky to the left and rocky ground filling the right side of the HUD."></a>
+      <figcaption>I should probably be looking out the window.</figcaption>
+    </figure>
+    <p class="tombstone" aria-label="End of note">□</p>
+  </section>
+
+  <footer>© 2026 David Farrell · <a href="index.html">back to field notes</a></footer>
+</main></body>
+</html>
