@@ -36,7 +36,6 @@
     <p>I have absolutely no idea, as the drum kit on which this has been tested is running in a SuperH simulator. I haven’t flashed my actual TD-25 because I’m chicken.</p>
     <p>Codex’s 176 bytes of SuperH assembly intercept the callback for parameter 236 and arrange for Roland’s own code to write the appropriate 52-byte portion of a 116-byte preset. GPT-6.3 Astra checked the assembly and test harnesses for this write-up. In one of the tests, starting with Custom Maple, the simulator runs the actual parameter setter and assignment code, with all 30 sound IDs checked after each of 1,738 operations. It’s rather important to check the other 29, given what I’m trying to achieve.</p>
     <p>Even the updater’s been given a go, with RAM standing in for both the USB stick and the flash. Its application update routine accepted the modified image and caught a one-bit error on readback, which is about as far as I’m prepared to extrapolate from a USB stick and a flash chip both of which are RAM.</p>
-    <p>I haven’t established that a physical module will take the update or boot afterwards, let alone what happens when I grab the edge of the cymbal to choke it, or whether I’ll still have my peculiar ride cymbal when I turn the kit back on. I’d want a spare board and a way of recovering it independently of the updater before trying this on hardware.</p>
     <p class="tombstone" aria-label="End of note">□</p>
   </section>
 
