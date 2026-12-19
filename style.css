@@ -39,7 +39,6 @@ h1 em { font-style: normal; color: var(--accent-bright); }
 .question .prompt { color: #ffb1b5; }
 .question a { color: #ffb1b5; text-underline-offset: .18em; }
 .question a:hover { color: var(--dark-text); }
-.question { max-width: 84ch; }
 .question > p:last-child { margin-bottom: 0; }
 .transcript { margin: 20px 0 28px; }
 .prose .transcript p { color: inherit; font: inherit; line-height: 1.5; margin: 0 0 12px; }
