@@ -30,8 +30,8 @@
     <p>Somewhat after I’ve moved the aeroplane, as it turns out (which does rather invite the question of what on earth I’ve been using to move the aeroplane).</p>
     <p>I’ve had agents working backwards from <em>F-16 Multirole Fighter</em>, with a view to understanding how the original game worked well enough to run it natively. GPT-6.3 Astra went back over the decompiler output summary and the agents’ C for this write-up. Having unpacked <code>F16.EXE</code> (32-bit x86, Windows), we have, according to <a href="https://ghidra-sre.org/">Ghidra</a>, successfully decompiled 3,371 of 3,371 functions, which is a wonderfully encouraging statistic to be presented with at the commencement of the work.</p>
     <figure class="fig">
-      <a href="f16-original-runway.png"><img src="f16-original-runway.png" width="800" height="600" style="width:100%;height:auto" alt="Rear view of the F-16 on the runway centreline, with hangars on either side."></a>
-      <figcaption>On the runway in the original <em>F-16 Multirole Fighter</em>.</figcaption>
+      <a href="f16-front-quarter.png"><img src="f16-front-quarter.png" width="640" height="312" style="width:100%;height:auto" alt="The F-16 on the runway seen from above and off the nose, with the undercarriage down."></a>
+      <figcaption>On the runway in the native C/SDL reconstruction.</figcaption>
     </figure>
     <p>There are effectively two lots of C, one of which I’d like to keep looking fairly horrible, inasmuch as I’d like to be able to get from an address in the executable to the corresponding bit of C without having to undo somebody’s understanding of what the thing does. In the other (<code>model/</code>) we get to call something <code>flight_core_tick</code> and commit ourselves to an understanding of what it does, which we can then be wrong about.</p>
     <h2>Moving the aeroplane</h2>
@@ -43,9 +43,17 @@
       <figcaption>My wingman in the native C/SDL reconstruction.</figcaption>
     </figure>
     <h2>Looking out the window</h2>
+    <figure class="fig">
+      <a href="f16-panel-level.png"><img src="f16-panel-level.png" width="1920" height="1080" style="width:100%;height:auto" alt="Cockpit view with the HUD projected over the ridge ahead and the instrument panel below."></a>
+      <figcaption>The little circle with wings in the HUD tells me where I’m going, which needn’t be where I’m pointing.</figcaption>
+    </figure>
     <p>It’s quite possible to get the heading tape looking right in a still and learn absolutely nothing about whether the angle of attack indication comes up when it should — the landing symbology, for instance, cares both about the position of the undercarriage and whether or not we’re on the ground.</p>
     <p>For the F9 LANTIRN overlay the agents got as far as comparing the projection with the original routine at <code>00407bc0</code> over 4,233 cases, as well as comparing 64 frames of texture data. In the cockpit the picture is drawn in eight pieces, the rectangles for which come out of <code>F16PANEL.VHB</code>.</p>
     <p>My favourite detail in the navigation overlay is what happens to green. In a packed RGB565 pixel, the six bits of green straddle the two bytes. To darken the picture underneath the panel we look up the contribution from each byte separately and add the results together, by which time we’ve already truncated each of the two contributions to green. Consequently, even if I go to the trouble of getting myself a 16-bit framebuffer, I can still get the wrong green by multiplying it by the right number just once.</p>
+    <figure class="fig">
+      <a href="f16-panel-banked.png"><img src="f16-panel-banked.png" width="1920" height="1080" style="width:100%;height:auto" alt="The same cockpit in a steep bank, with sky to the left and rocky ground filling the right side of the HUD."></a>
+      <figcaption>I should probably be looking out the window.</figcaption>
+    </figure>
     <p class="tombstone" aria-label="End of note">□</p>
   </section>
 
