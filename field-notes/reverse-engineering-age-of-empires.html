@@ -23,11 +23,11 @@
   <section class="page">
     <div class="eyebrow">Field note · 19 December 2026</div>
     <h1 class="page-title">Reverse Engineering Age of Empires</h1>
-    <p class="section-note">How much food is there in a farm? I’d have thought the thing to do would be to look up a farm in the game data, under food.</p>
+    <p class="section-note">In the course of getting the original <em>Age of Empires</em> running natively in C, we managed to make it rather difficult for the random map generator to put fish in the water.</p>
   </section>
 
   <section class="prose">
-    <p>Doing this in the original <em>Age of Empires</em> gets you 15, which, at 50 food a villager, is going to make for some fairly expensive villagers.</p>
+    <p>How much food is there in a farm in the original <em>Age of Empires</em>? I’d have thought the thing to do would be to look up a farm in the game data, under food. This gets you 15, which, at 50 food a villager, is going to make for some fairly expensive villagers.</p>
     <p>I’m hugely nostalgic about <em>Age of Empires</em>, and one of the things I’d like to understand about the engineering of the game is how much of the way they went about drawing a villager, say, was dictated by the hardware they could reasonably expect me to have at the time (particularly if I was going to insist on having quite a lot of villagers).</p>
     <p>There’s also the rather appealing prospect, now that we’re in the agentic era and code flows like a liquid, of having my own native C version of <em>Age of Empires</em> to try out all sorts of silly mods for my own amusement. I’ve no intention of distributing any of it or making any money out of it in any way, shape or form.</p>
     <p>I’ve had agents pulling apart <code>EMPIRES.EXE</code> and putting the game back together in C. GPT-6.3 Astra checked the reconstruction and the comparison scripts for this note. With <a href="https://ghidra-sre.org/">Ghidra</a> we can ask for the decompilation of a particular routine, or for all the places from which something is referred to, which is quite handy when what we’ve found is a number and we’d like to know who uses it. For a question about what’s actually in a particular player’s world we can run a fresh copy of the original under Wine and go and have a look with <a href="https://gitlab.winehq.org/wine/wine/-/tree/master/programs/winedbg">WineDbg</a>.</p>
