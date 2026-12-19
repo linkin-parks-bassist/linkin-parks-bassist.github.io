@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Bespoke Inference Engine for Qwen4-35B-A3B · David Farrell</title>
+  <meta name="description" content="I thought I might be prepared to put up with a somewhat less intelligent model if it was going to be ridiculously fast.">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .prose > p:not(.tombstone) { text-align: justify; hyphens: auto; }
+  </style>
+</head>
+<body class="field-note"><main>
+  <div class="topline">
+    <a href="../index.html">David Farrell</a>
+    <nav>
+      <a href="../about/index.html">About</a>
+      <a href="../projects/index.html">Projects</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../mathematics/index.html">Mathematics</a>
+      <a href="../contact/index.html">Contact</a>
+    </nav>
+  </div>
+  <p class="crumb"><a href="index.html">← Field Notes</a></p>
+
+  <section class="page">
+    <div class="eyebrow">Field note · 15 December 2026</div>
+    <h1 class="page-title">A Bespoke Inference Engine for Qwen4-35B-A3B</h1>
+    <p class="section-note">I thought I might be prepared to put up with a somewhat less intelligent model if it was going to be ridiculously fast.</p>
+  </section>
+
+  <section class="prose">
+    <p>Now, I wasn't expecting <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B</a> to be as smart as <a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a> (QFN), which I'd been using locally, but I thought that with only 3 billion parameters active per token in a mixture of experts model, surely the thing would absolutely fly on my Strix Halo, in which case it might make a very good daily driver.</p>
+    <p>At which point you download it and run it and go, well, that's not particularly fast.</p>
+    <p>For some idea of what I mean by that, the <a href="https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench">llama-bench</a> result for generating 128 tokens with the Q4_K_M quant on the Radeon 8060S in my Ryzen AI Max+ 395 was 45.36 tokens per second under ROCm. Which would have been quite a satisfactory outcome had the exercise been to find out whether I could run a language model locally.</p>
+    <h2>What am I reading three billion of?</h2>
+    <p>If I allow myself the fairly appalling approximation that a four-bit quant is four bits per weight, I ought to be reading about a gigabyte and a half of weights per token. I was sufficiently interested in where the time was going that I had the agents pull the model apart and eventually write a bespoke inference engine in HIP for this particular model on this particular computer.</p>
+    <p>One of the more instructive things to come out of Gemini 4 Neon's work on the engine was an accounting of how many bytes of weights the kernels actually ask for in order to generate one token. For instance, of the 256 routed experts in a layer we only need eight, and if you add up the weights for those eight across all 40 layers you get about 610 MB. So far so good, except that just mixing the residual streams together (Qwen4's “hyper-connections”, whose weights in this file are BF16) accounts for another 687 MB. I was spending more bytes on that than on the experts I'd been so pleased about getting down to eight.</p>
+    <p>By the time you've allowed for such things as working out which of the 248,320 tokens in the vocabulary you'd like to emit next (another 417 MB for that matrix), Neon had about 2.74 GB of encoded weights per token. That's from counting what's in the file that the code needs to read, so how much of it actually goes out over the memory bus is another question.</p>
+    <h2>How fast did we get it to go?</h2>
+    <p>To give you some idea of the level we were going to with this, there are 30 layers in which we have to update a recurrent state, and Neon got the number of GPU kernel launches for that part of each layer down from six to three by doing things like quantising the output in the same kernel that normalises it. Which sounds like an extraordinary amount of trouble to go to to save three kernel launches until you realise you've just saved 90 of them and you're still on your first token.</p>
+    <p>In Neon's short-context tests the native engine went from 54.25 to 62.95 tokens per second generating one token at a time, greedily. With a little over 4,000 tokens already in the context it managed 56.03. I should point out that the 45.36 above is from a separate run of a different benchmark, for much the same reason that I should probably explain how we subsequently managed to get <em>153.82</em> tokens per second out of it.</p>
+    <p>I asked Codex (GPT-6.1 Sol) whether we'd got to 100 tokens a second yet, and on code edits, apparently, we'd sailed straight past it. By this stage we had speculative decoding working, whereby you have a go at guessing what the next few tokens are going to be and get the model to check your guesses together, and I was curious as to just what sort of edit we'd asked it to make.</p>
+    <p>We'd asked it to change the name of a function and two defaults, and give us back the entire Python file.</p>
+    <p>Sol found that 1,394 of the 1,402 code tokens (99.43%) matched the prompt in runs of six or more, which, if you're in the business of guessing what the next few tokens are going to be, I imagine is quite helpful. For writing fresh Python the median was 85.26 tokens per second, and when Sol tried a more substantial rewrite of a cache, three attempts failed the correctness tests and a fourth exhausted its reasoning budget.</p>
+    <p>Anyway, I spent quite a bit of time trying to get Qwen4 to behave itself doing the things I actually wanted done, and I couldn't get it anywhere near as easy to steer as QFN. I thought it was noticeably less smart, which, if you recall, I'd been quite prepared to put up with in exchange for it being ridiculously fast. Having gone to the trouble of getting a whole inference engine written for it I still couldn't get it to beat QFN for speed in my day-to-day use, so I asked for Flash-Next back.</p>
+    <p class="tombstone" aria-label="End of note">□</p>
+  </section>
+
+  <footer>© 2026 David Farrell · <a href="index.html">back to field notes</a></footer>
+</main></body>
+</html>
