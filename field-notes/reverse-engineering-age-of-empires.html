@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reverse Engineering Age of Empires · David Farrell</title>
+  <meta name="description" content="What an archive lookup, a random map and the food in a farm reveal about the original Age of Empires.">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="field-note"><main>
+  <div class="topline">
+    <a href="../index.html">David Farrell</a>
+    <nav>
+      <a href="../about/index.html">About</a>
+      <a href="../projects/index.html">Projects</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../mathematics/index.html">Mathematics</a>
+      <a href="../contact/index.html">Contact</a>
+    </nav>
+  </div>
+  <p class="crumb"><a href="index.html">← Field Notes</a></p>
+
+  <section class="page">
+    <div class="eyebrow">Field note · 19 December 2026</div>
+    <h1 class="page-title">Reverse Engineering Age of Empires</h1>
+    <p class="section-note">How much food is there in a farm? I’d have thought the thing to do would be to look up a farm in the game data, under food.</p>
+  </section>
+
+  <section class="prose">
+    <p>Doing this in the original <em>Age of Empires</em> gets you 15, which, at 50 food a villager, is going to make for some fairly expensive villagers.</p>
+    <p>I’m hugely nostalgic about <em>Age of Empires</em>, and one of the things I’d like to understand about the engineering of the game is how much of the way they went about drawing a villager, say, was dictated by the hardware they could reasonably expect me to have at the time (particularly if I was going to insist on having quite a lot of villagers).</p>
+    <p>There’s also the rather appealing prospect, now that we’re in the agentic era and code flows like a liquid, of having my own native C version of <em>Age of Empires</em> to try out all sorts of silly mods for my own amusement. I’ve no intention of distributing any of it or making any money out of it in any way, shape or form.</p>
+    <p>I’ve had agents pulling apart <code>EMPIRES.EXE</code> and putting the game back together in C. GPT-6.3 Astra checked the reconstruction and the comparison scripts for this note. With <a href="https://ghidra-sre.org/">Ghidra</a> we can ask for the decompilation of a particular routine, or for all the places from which something is referred to, which is quite handy when what we’ve found is a number and we’d like to know who uses it. For a question about what’s actually in a particular player’s world we can run a fresh copy of the original under Wine and go and have a look with <a href="https://gitlab.winehq.org/wine/wine/-/tree/master/programs/winedbg">WineDbg</a>.</p>
+    <figure class="fig">
+      <a href="aoe-random-map.png"><img src="aoe-random-map.png" width="1600" height="900" style="width:100%;height:auto" alt="Three villagers around a Stone Age Town Center, with stone to the left and an elephant at lower right."></a>
+      <figcaption>Random map rendered by the native C reconstruction in progress. Desert at top right, with the river and islands rather easier to make out on the minimap at the bottom of the Egyptian interface.</figcaption>
+    </figure>
+    <h2>Getting a villager on the screen</h2>
+    <p>Supposing I’d like to draw one of the above villagers, there’s a fairly substantial amount of work I can do before I need to have any idea what a villager is. Given a tag and a resource number, we go through the DRS archives looking for a 12-byte record containing the tag, which tells us where to look for another lot of 12-byte records and how many of them there are. Finding the number in one of <em>those</em> gets us the offset and length of the actual thing, in whichever archive we happened to find it in first.</p>
+    <p>What I get back in the case of an SLP sprite is itself a little program of sorts. Having established that the frame I want exists and worked out which bit of it I’m allowed to draw into the current clipping rectangle, I can go along a row executing instructions to skip so many pixels, copy the next so many pixels literally, etc. With some of these instructions I need to know whose villager it is, since I’m to colour him in accordingly.</p>
+    <p>There’s a little Python program (<code>compare_archive_lookup.py</code>) which can give the same lookup problem to the C and to the original x86 routine. I particularly like being able to do this at the level of a single function, since by the time I’m looking at a villager of the wrong colour I’ve given myself quite a choice of places to have gone wrong.</p>
+    <figure class="fig">
+      <a href="aoe-coastal-smoke.png"><img src="aoe-coastal-smoke.png" width="960" height="540" style="width:100%;height:auto" alt="One villager beside a Stone Age Town Center, with gazelles to the left and palms along the coast to the right."></a>
+      <figcaption>Coastal map rendered by the native C reconstruction in progress. Most of the gazelles are on the other side of the villager from the beach, with the whole island visible on the minimap.</figcaption>
+    </figure>
+    <h2>Which side of the beach?</h2>
+    <p>One of the fixes to the random map generator was to stop it scattering resources on the water, followed fairly promptly by a reversion of the fix on the grounds that the original scattered resources on the water. If you put the test in the bit of code common to everything being scattered, amongst the things you’ve made life rather difficult for are the fish. In the subsequent version the land resources get a water check based on the terrain restrictions in the game data, leaving the fish to the placement rules they already had.</p>
+    <p>In much the same vein, if I’m trying to work out who the computer player is going to clobber, I can do quite a good impersonation of one part of the original scoring function by picking the nearest candidate. In the bit recovered on 6 December, the native implementation uses <code>50 / max(distance, 1)</code>. Supposing I encounter somebody three quarters of a unit away and subsequently somebody a quarter of a unit away, I’ll stick with the first fellow, since a score of 50 is going to be rather difficult to improve upon. We’ve only accounted for the distance contribution here, and even the order in which the native AI encounters people needn’t be the original order.</p>
+    <p>As for feeding them, the native AI can now get as far as building a Market in the Tool Age (having built a Granary), which enables it to build a Farm. How we decide when to take somebody off woodcutting to go farming is still very much our own doing. How much food to put in the farm, on the other hand, we can get from attribute 36 of the <em>player</em> building it. This starts at 250 before civilisation bonuses, and researching Domestication adds 75 to it, so I can build two farms from precisely the same farm definition and get different amounts of food out of them, neither of which is 15.</p>
+    <p class="tombstone" aria-label="End of note">□</p>
+  </section>
+
+  <footer>© 2026 David Farrell · <a href="index.html">back to field notes</a></footer>
+</main></body>
+</html>
