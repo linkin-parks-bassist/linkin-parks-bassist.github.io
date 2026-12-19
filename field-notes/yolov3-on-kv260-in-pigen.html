@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YOLOv3-tiny on the KV260, in Pigen · David Farrell</title>
+  <meta name="description" content="How long does it take me to get a box drawn around my head, and where do you start counting?">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .prose > p:not(.tombstone) { text-align: justify; hyphens: auto; }
+  </style>
+</head>
+<body class="field-note"><main>
+  <div class="topline">
+    <a href="../index.html">David Farrell</a>
+    <nav>
+      <a href="../about/index.html">About</a>
+      <a href="../projects/index.html">Projects</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../mathematics/index.html">Mathematics</a>
+      <a href="../contact/index.html">Contact</a>
+    </nav>
+  </div>
+  <p class="crumb"><a href="index.html">← Field Notes</a></p>
+
+  <section class="page">
+    <div class="eyebrow">Field note · 17 December 2026</div>
+    <h1 class="page-title">YOLOv3-tiny on the KV260, in Pigen</h1>
+    <p class="section-note">How long does it take me to get a box drawn around my head, and where do you start counting?</p>
+  </section>
+
+  <section class="prose">
+    <p>It occurs to me that I could quite truthfully have captioned the picture of my desk in <a href="pyrite.html">Pyrite</a> “YOLOv4 on the live KV260 stream” (in fact I did), and left you with the impression that the KV260 was doing the YOLOv4-ing. I was getting the pictures from the KV260 and running Darknet on the computer at the other end of the network. This time I wanted the KV260 to do the YOLO-ing as well.</p>
+    <figure class="fig">
+      <a href="kv260-pottedplant.jpg"><img src="kv260-pottedplant.jpg" width="1920" height="1080" style="width:100%;height:auto" alt="The KV260 camera shows me holding a plant, with detection boxes around me and the pot."></a>
+      <figcaption>It’s rather more certain that I’m a person (98%) than that the potted plant is a potted plant (60%).</figcaption>
+    </figure>
+    <p>I'd also quite like to know how far I can get writing hardware in <a href="https://github.com/linkin-parks-bassist/pigen">Pigen</a>, my experimental hardware description language, so I had the coding agents build a 16-bit fixed-point accelerator specifically for <a href="https://github.com/pjreddie/darknet/blob/master/cfg/yolov3-tiny.cfg">YOLOv3-tiny</a> in Pigen, which is a fairly roundabout way of getting out of using a stock DPU.</p>
+    <p>By the time we had it happily running by itself it was doing about 4.3 frames per second, which did rather leave us with the problem of what to do with the other 26 or so pictures the camera was sending us every second.</p>
+    <h2>Where to leave the answer while you're working it out</h2>
+    <p>There are 2,782,480,896 multiply-accumulates in the 13 convolutions in a single pass through tiny (I do like the “tiny”). If I'm working out the value of a particular pixel in a particular output channel, I can be at it for quite some time, as even with a little 3 × 3 filter I've got to do those nine multiplies for <em>each input channel</em> and add the whole lot up. In the meantime the bloke working on the pixel next door wants exactly the same filter coefficients I do, and the bloke working on a different output channel at my pixel wants exactly the same input data.</p>
+    <p>So you can arrange a whole lot of accumulators in a rectangle, feed the same coefficient to everybody along one dimension and the same input to everybody along the other, and leave each partial sum where it is until it's finished (hence “output-stationary”). In the version we ended up putting on the board there are 1,024 multiply-accumulators, and at 218.75 MHz we get through a frame in 6,710,179 clocks according to the hardware diagnostic, or 30.68 ms.</p>
+    <div class="panel">
+      <div class="panel-head">cores/vision/fixed_axil.pigen (excerpt)</div>
+<pre><code>module vision_fixed_axil (
+    input wire clk, input wire reset,
+    input uint[32] axi4_lite[addr=32] s_axi,
+    input uint[48] axi4_stream[last=1,user=1] fifo[64] video,
+    output uint[128] axi4[addr=40,id=4] fifo[2] memory,
+    output uint[128] axi4[addr=40,id=4] fifo[2] spatial,
+    output uint[128] axi4[addr=40,id=4] fifo[2] camera
+);
+    ...
+    always @(posedge clk) if (!reset) begin
+        ingress.frame &lt;= owner.capture;
+        owner.captured &lt;= ingress.response;
+        transport.write_response &lt;= replies;
+        {transport.read_response, _} &lt;= {value, transport.read_request};
+    end
+    ...
+    when (network.frame &lt;= owner.inference) begin measuring &lt;= 1; elapsed &lt;= 0; end
+    when (owner.inferred &lt;= network.response) begin measuring &lt;= 0; last_elapsed &lt;= elapsed; end</code></pre>
+    </div>
+    <p>That's the top-level wrapper in Pigen: the AXI4-Lite control port, the 64-deep AXI4-Stream video FIFO and the three 128-bit AXI4 memory masters are declared straight on the module boundary, and the handshakes between the frame owner, camera ingress and neural engine collapse into channel transfers and <code>when</code> blocks — including the exact pair of transfers that starts and stops the cycle counter.</p>
+    <h2>Where did the rest of the picture go?</h2>
+    <p>Given that I was getting 1920 × 1080 out of the IAS0 camera via the AP1302, you might reasonably ask why I'd be upscaling anything to put it on an 848 × 480 screen. As it turns out, if you go and look in the Linux capture buffers once the whole thing's up and running you'll find a perfectly good 1080p picture of whatever the camera was pointing at when it started up, which is going to be of fairly limited use to you if I've since picked up a pot plant.</p>
+    <p>That's because at handover we switch the AXI stream over to the inference hardware, which letterboxes the picture into the 416 × 416 square YOLO wants. What we've got available to display, already matched to the detections for that particular frame, is the 416 × 234 strip of actual RGB in the middle of it.</p>
+    <p>I had Codex (GPT-6.3 Astra) get this going on the little HDMI panel and time it on the board. On boot, EDF's <code>dfx-mgr</code> loads the design and <code>pigen-camera.service</code> gets the camera going, after which the programmable logic submits each frame to the network all by itself (CPU inference submissions: zero). There's still quite a bit for the A53s to do, as the camera service decodes the detections and hands them and the matching picture to <code>pigen-display.service</code> over loopback. Codex used NEON to bilinearly scale the picture, cropping about 1.3 input pixels off either side to fill the panel, and drew the boxes and labels into the ABGR8888 buffer we page-flip through DRM at 60 Hz.</p>
+    <h2>How long did that take?</h2>
+    <p>When I asked how long an inference took I got an answer of about 31 ms, which is fine as long as you know that the counter in <code>fixed_axil.pigen</code> starts when the network accepts a frame. By which time, of course, you've spent the better part of a thirtieth of a second getting the frame. You can do that while you're running the network on the previous one, which is how we get 30 FPS with a typical measured 30.68–31.5 ms in the network and an <em>estimated</em> 64 ms from the first camera pixel to the result for that pixel's frame.</p>
+    <p>Which still leaves the question of how long it takes to get the result onto the screen. Codex timed the software end of that separately, and by copying only the live rows and avoiding unpacking great swathes of the two YOLO outputs whose objectness scores were too low to warrant any further attention, got the median time from FPGA completion to HDMI page flip down from 27.7 to 22.8 ms. On all 267 flips it checked we were displaying the latest completed frame, which I was particularly interested in given how much time you can lose keeping an orderly queue of pictures you no longer want. I'd have to point another camera at the exercise to find out how long it actually takes between my moving and seeing myself move on the panel.</p>
+    <p>As for the occasional dip to 21 FPS, Codex caught two of those by counting frames at the camera receiver as well, and on both occasions we were getting 21 frames a second in and processing every one of them. We've left auto exposure on but wound its upper limit back from 33⅓ to 30 ms to give it a bit of leeway, and turned the AP1302 gamma setting up from 4096 to 5632 to brighten up the midtones. We got a run at 30 FPS with no skips after that, though I wouldn't know yet whether I've seen the last of the dips.</p>
+    <p>Incidentally, if you do want to run the whole thing with just the board, the camera and the little screen, remember to plug in the USB cable for the touchscreen, even if you have absolutely no intention of touching the screen. That's where it gets its power.</p>
+    <p class="tombstone" aria-label="End of note">□</p>
+  </section>
+
+  <footer>© 2026 David Farrell · <a href="index.html">back to field notes</a></footer>
+</main></body>
+</html>
