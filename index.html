@@ -28,13 +28,14 @@
   </div>
 
   <div class="question"><span class="prompt">$</span> whoami --short
-    <p>I'm David. I'm generally a specialist, but especially a generalist. Interests include, but are not limited to: <a href="https://en.wikipedia.org/wiki/Programmable_logic_device">PL</a>, <a href="https://en.wikipedia.org/wiki/Zynq">PS</a>, <a href="https://en.wikipedia.org/wiki/Programming_language">PL</a>, <a href="https://en.wikipedia.org/wiki/Palais%E2%80%93Smale_compactness_condition">PS</a>, <a href="https://en.wikipedia.org/wiki/Register-transfer_level">RTL</a>, <a href="https://en.wikipedia.org/wiki/Hardware_description_language">HDL</a>, <a href="https://edf.docs.amd.com/en/latest/amd-embedded-development-framework-edf.html">EDF</a>, <a href="https://en.wikipedia.org/wiki/Machine_learning">ML</a>, <a href="https://en.wikipedia.org/wiki/Intuitionistic_type_theory">MLTT</a>, <a href="https://en.wikipedia.org/wiki/Homotopy_type_theory">HoTT</a>, <a href="https://types22.inria.fr/files/2022/06/TYPES_2022_paper_37.pdf">HOTT</a>.</p>
+    <p>I'm David. I'm generally a specialist, but especially a generalist. Interests include, but are not limited to:<br><a href="https://en.wikipedia.org/wiki/Programmable_logic_device">PL</a>, <a href="https://en.wikipedia.org/wiki/Zynq">PS</a>, <a href="https://en.wikipedia.org/wiki/Programming_language">PL</a>, <a href="https://en.wikipedia.org/wiki/Palais%E2%80%93Smale_compactness_condition">PS</a>, <a href="https://en.wikipedia.org/wiki/Register-transfer_level">RTL</a>, <a href="https://en.wikipedia.org/wiki/Hardware_description_language">HDL</a>, <a href="https://edf.docs.amd.com/en/latest/amd-embedded-development-framework-edf.html">EDF</a>, <a href="https://en.wikipedia.org/wiki/Machine_learning">ML</a>, <a href="https://en.wikipedia.org/wiki/Intuitionistic_type_theory">MLTT</a>, <a href="https://en.wikipedia.org/wiki/Homotopy_type_theory">HoTT</a>, <a href="https://types22.inria.fr/files/2022/06/TYPES_2022_paper_37.pdf">HOTT</a>.</p>
   </div>
 
   <section id="projects">
     <h2>Projects</h2>
     <div class="cards two">
       <div class="card">
+        <div class="card-media"><img src="assets/kestrel-pedal.jpg" alt="Kestrel FPGA audio effects pedal showing Profile 1 on its 5-inch touchscreen with two metal footswitches and a 1/4-inch jack."></div>
         <span class="number">01 / FPGA audio</span>
         <h3>Kestrel</h3>
         <p>A programmable effects pedal with a Tang Nano 20K FPGA doing the audio DSP and an ESP32-P4 running the interface and effect compiler. You can drag the effects into a different order on the 5-inch MIPI touchscreen and reconfigure the signal path while you play.</p>
@@ -42,6 +43,36 @@
         <div class="links"><a href="https://github.com/linkin-parks-bassist/kestrel">GitHub →</a><a href="https://www.youtube.com/watch?v=e2wT8DbJjVs">Demo video →</a></div>
       </div>
       <div class="card">
+        <div class="card-media">
+          <svg viewBox="0 0 480 270" role="img" aria-label="Pigen pipeline stages: port, buf, fifo, skid and axi4_stream connected by valid and ready handshakes.">
+            <rect width="480" height="270" fill="#29272c"/>
+            <text x="24" y="34" fill="#ffb1b5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="1.5">PIGEN · ELABORATED HANDSHAKES</text>
+            <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" text-anchor="middle">
+              <rect x="24" y="96" width="76" height="54" fill="#343138" stroke="#9a858a" stroke-width="1.5"/>
+              <text x="62" y="127" fill="#fff5ef">port</text>
+              <rect x="132" y="96" width="76" height="54" fill="#343138" stroke="#9a858a" stroke-width="1.5"/>
+              <text x="170" y="127" fill="#fff5ef">buf</text>
+              <rect x="240" y="96" width="84" height="54" fill="#343138" stroke="#ffb1b5" stroke-width="1.5"/>
+              <text x="282" y="127" fill="#ffb1b5">fifo[n]</text>
+              <rect x="356" y="96" width="100" height="54" fill="#343138" stroke="#9a858a" stroke-width="1.5"/>
+              <text x="406" y="127" fill="#fff5ef">skid</text>
+            </g>
+            <g stroke="#ffb1b5" stroke-width="1.5" fill="none">
+              <line x1="100" y1="114" x2="132" y2="114"/><polyline points="126,109 132,114 126,119"/>
+              <line x1="208" y1="114" x2="240" y2="114"/><polyline points="234,109 240,114 234,119"/>
+              <line x1="324" y1="114" x2="356" y2="114"/><polyline points="350,109 356,114 350,119"/>
+            </g>
+            <g stroke="#79cda5" stroke-width="1.5" fill="none">
+              <line x1="132" y1="134" x2="100" y2="134"/><polyline points="106,129 100,134 106,139"/>
+              <line x1="240" y1="134" x2="208" y2="134"/><polyline points="214,129 208,134 214,139"/>
+              <line x1="356" y1="134" x2="324" y2="134"/><polyline points="330,129 324,134 330,139"/>
+            </g>
+            <text x="24" y="182" fill="#ffb1b5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">→ valid / data</text>
+            <text x="150" y="182" fill="#79cda5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">← ready / backpressure</text>
+            <rect x="24" y="204" width="432" height="40" fill="#1e1c20" stroke="#5d565b" stroke-width="1"/>
+            <text x="38" y="229" fill="#fff5ef" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">when (outgoing &lt;= next_value) begin ... end</text>
+          </svg>
+        </div>
         <span class="number">02 / HDL</span>
         <h3>Pigen</h3>
         <p>My <b>Pi</b>peline <b>Gen</b>erator extends SystemVerilog so I can specify the widths, storage and cycle timing explicitly and leave the ready/valid handshakes and occupancy logic to the compiler.</p>
@@ -49,6 +80,37 @@
         <div class="links"><a href="https://github.com/linkin-parks-bassist/pigen">GitHub →</a></div>
       </div>
       <div class="card">
+        <div class="card-media">
+          <svg viewBox="0 0 480 270" role="img" aria-label="CointOS architecture: event sources waking persistent identities that spawn ephemera across cointos_scheduler and cointos_router.">
+            <rect width="480" height="270" fill="#29272c"/>
+            <text x="24" y="34" fill="#ffb1b5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="1.5">COINTOS · EVENT-DRIVEN AGENT RUNTIME</text>
+            <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">
+              <rect x="24" y="64" width="112" height="148" fill="#1e1c20" stroke="#5d565b" stroke-width="1"/>
+              <text x="36" y="88" fill="#ffb1b5" font-weight="700">EVENTS</text>
+              <text x="36" y="114" fill="#fff5ef">• fs watch</text>
+              <text x="36" y="138" fill="#fff5ef">• timer/cron</text>
+              <text x="36" y="162" fill="#fff5ef">• telegram</text>
+              <text x="36" y="186" fill="#fff5ef">• semantic</text>
+              <rect x="172" y="82" width="132" height="112" fill="#343138" stroke="#ffb1b5" stroke-width="1.5"/>
+              <text x="238" y="114" fill="#fff5ef" font-weight="700" text-anchor="middle">persistent</text>
+              <text x="238" y="132" fill="#fff5ef" font-weight="700" text-anchor="middle">identities</text>
+              <text x="238" y="160" fill="#e6d9d3" font-size="10" text-anchor="middle">sleep · wake ·</text>
+              <text x="238" y="176" fill="#e6d9d3" font-size="10" text-anchor="middle">spawn ephemera</text>
+              <rect x="336" y="64" width="120" height="64" fill="#343138" stroke="#79cda5" stroke-width="1.5"/>
+              <text x="396" y="92" fill="#79cda5" font-weight="700" text-anchor="middle">scheduler</text>
+              <text x="396" y="112" fill="#fff5ef" font-size="10" text-anchor="middle">GPU KV slices</text>
+              <rect x="336" y="148" width="120" height="64" fill="#343138" stroke="#9a858a" stroke-width="1.5"/>
+              <text x="396" y="176" fill="#fff5ef" font-weight="700" text-anchor="middle">router</text>
+              <text x="396" y="196" fill="#e6d9d3" font-size="10" text-anchor="middle">local / hosted</text>
+            </g>
+            <g stroke="#ffb1b5" stroke-width="1.5" fill="none">
+              <line x1="136" y1="138" x2="172" y2="138"/><polyline points="166,133 172,138 166,143"/>
+              <line x1="304" y1="118" x2="336" y2="96"/><polyline points="329,94 336,96 334,103"/>
+              <line x1="304" y1="158" x2="336" y2="180"/><polyline points="334,173 336,180 329,182"/>
+            </g>
+            <text x="24" y="242" fill="#9a858a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">stations · mailboxes · Landlock / bubblewrap</text>
+          </svg>
+        </div>
         <span class="number">03 / Agent infrastructure</span>
         <h3>CointOS</h3>
         <p>Persistent agents sleep until an event they’ve subscribed to wakes them up (a file change, timer, Telegram message, lifecycle event or semantic trigger). They can delegate jobs to ephemeral agents across stations, recursively, with optional Landlock or bubblewrap isolation.</p>
@@ -56,6 +118,27 @@
         <div class="links"><a href="https://github.com/linkin-parks-bassist/CointOS">GitHub →</a></div>
       </div>
       <div class="card">
+        <div class="card-media">
+          <svg viewBox="0 0 480 270" role="img" aria-label="Knowledgetrees directory layout showing natural-language paths, standalone inline directive, and green, yellow, brown proof statuses.">
+            <rect width="480" height="270" fill="#29272c"/>
+            <text x="24" y="34" fill="#ffb1b5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="1.5">KNOWLEDGETREES · .knowledge/</text>
+            <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#fff5ef">
+              <text x="24" y="70">├── where/am/i.md</text>
+              <text x="24" y="98">├── what/is/the/spec.md</text>
+              <text x="24" y="126">├── how/to/deploy/service.md</text>
+              <text x="24" y="154" fill="#ffb1b5">│     ![[how/to/check/proofs.md]]</text>
+              <text x="24" y="182">└── why/does/that/lock/exist.md</text>
+            </g>
+            <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" text-anchor="middle">
+              <rect x="378" y="56" width="76" height="20" fill="#79cda5"/><text x="416" y="70" fill="#29272c">GREEN</text>
+              <rect x="378" y="84" width="76" height="20" fill="#79cda5"/><text x="416" y="98" fill="#29272c">GREEN</text>
+              <rect x="378" y="112" width="76" height="20" fill="#ecc16b"/><text x="416" y="126" fill="#29272c">YELLOW</text>
+              <rect x="378" y="168" width="76" height="20" fill="#c99a7a"/><text x="416" y="182" fill="#29272c">BROWN</text>
+            </g>
+            <rect x="24" y="208" width="432" height="36" fill="#1e1c20" stroke="#5d565b" stroke-width="1"/>
+            <text x="38" y="231" fill="#e6d9d3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">C11 CLI · 23 MCP tools · revision-checked rewrites · Proof:</text>
+          </svg>
+        </div>
         <span class="number">04 / Agent infrastructure</span>
         <h3>Knowledgetrees</h3>
         <p>A native C11 CLI and a 23-tool MCP server index the contents of a <code>.knowledge/</code> directory by natural-language question. A standalone <code>![[address]]</code> inlines another answer along with its source and revision.</p>
@@ -74,7 +157,21 @@
   <section id="field-notes">
     <h2>Field Notes</h2>
     <p class="section-note">Experiments and things I found out by poking at them.</p>
-    <div class="table-wrap">
+    <div class="fn-gallery">
+      <a class="fn-thumb" href="field-notes/making-the-photons-loop.html">
+        <img src="field-notes/photon-loop-recording-still.jpg" alt="Blue and amber optical feedback loop captured on the KV260 camera-to-HDMI pipeline.">
+        <span>Making the photons loop</span>
+      </a>
+      <a class="fn-thumb" href="field-notes/pyrite.html">
+        <img src="field-notes/darknet-hip-kv260-desk.jpg" alt="YOLOv4 detection boxes over a laptop, keyboard, mouse and water bottle on a desk.">
+        <span>Pyrite</span>
+      </a>
+      <a class="fn-thumb" href="field-notes/investigating-corruption-on-the-far-right.html">
+        <img src="field-notes/corruption-fixed-camera.png" alt="Clean 1280x720 camera frame of a woven plant pot and PCM1502A board after the 125 MHz clock fix.">
+        <span>Investigating Corruption On The Far Right</span>
+      </a>
+    </div>
+    <div class="table-wrap table-scroll">
       <table>
         <thead><tr><th>Date</th><th>Title</th><th>Topic</th></tr></thead>
         <tbody>
