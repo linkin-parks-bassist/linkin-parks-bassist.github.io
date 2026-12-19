@@ -71,7 +71,8 @@
     <nav>
       <a href="../about/index.html">About</a>
       <a href="../projects/index.html">Projects</a>
-      <a href="index.html" aria-current="page">Field Notes</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../maths/index.html">Maths</a>
       <a href="../contact/index.html">Contact</a>
     </nav>
   </div>
@@ -80,22 +81,12 @@
   <section class="page">
     <div class="eyebrow">Field note · 23 September 2026 · complete</div>
     <h1 class="page-title">EDF 102.</h1>
-    <p class="section-note">Continuing the EDF journey: moving from individual packages to building the full bootable image for the KV260 synthesizer.</p>
-  </section>
-
-  <section id="goal" class="prose">
-    <h2>Goal</h2>
-    <p>Build the complete bootable disk image (<code>synth-image</code>) under EDF 25.11, containing the synthesizer runtime, ALSA Sequencer support, automatic boot services and the packaged programmable logic payload.</p>
-  </section>
-
-  <section id="method" class="prose">
-    <h2>Methodology</h2>
-    <p>Picking up from yesterday's package-level validation. I am connected via SSH from the office into DDRiver. The long-running container from yesterday is still alive on the workstation, with our persistent workspace intact. The agent continues providing documentation lookups, build inspection, and live drafting as I drive the tools.</p>
+    <p class="section-note">I wanted to build and boot a complete EDF 25.11 disk image (<code>synth-image</code>) for the KV260 synthesizer, with the synthesizer runtime, ALSA Sequencer support, automatic boot services and the packaged programmable logic payload.</p>
   </section>
 
   <section id="starting-point" class="prose">
     <h2>Starting point</h2>
-    <p>Yesterday established the EDF 25.11 workspace, the <code>meta-synth</code> layer, and proved that both <code>synth-live</code> and <code>synth-firmware</code> compile and package cleanly (2,600 tasks completed). Today's task was to carry those packages into a complete image and then boot it on hardware.</p>
+    <p>Yesterday established the EDF 25.11 workspace, the <code>meta-synth</code> layer, and proved that both <code>synth-live</code> and <code>synth-firmware</code> compile and package cleanly (2,600 tasks completed). I drove the tools while the agent looked up documentation, inspected the build and drafted this note as we went.</p>
     <p>I was working from the office over SSH, while the disposable build container I had entered at home was still running on DDRiver. A fresh SSH shell did not inherit that interactive shell's environment, but the container and bind-mounted workspace had survived. I entered the existing container with <code>podman exec</code> and sourced <code>edf-init-build-env</code> again, restoring the same build directory, layers and caches.</p>
     <p>Before building the image, the agent inspected the kernel configuration produced during package dependency work. Userspace ALSA and <code>aconnect</code> were present, but the kernel had <code>CONFIG_SND_SEQUENCER</code> disabled. We added a one-line Kconfig fragment through a <code>linux-xlnx_%.bbappend</code>, forced the target kernel's configure task, and verified that the generated <code>.config</code> now contained <code>CONFIG_SND_SEQUENCER=y</code>.</p>
     <p>That led into the next question: which target context should own the complete image? During the prior day we had used one machine name to inspect the Kria image and another after BitBake warned against the first. The agent now proposed changing recipe compatibility and switching back for the full image. Before allowing another string substitution, I needed to understand how those names participated in BitBake's configuration model.</p>

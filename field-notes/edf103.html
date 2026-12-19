@@ -14,7 +14,8 @@
     <nav>
       <a href="../about/index.html">About</a>
       <a href="../projects/index.html">Projects</a>
-      <a href="index.html" aria-current="page">Field Notes</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../maths/index.html">Maths</a>
       <a href="../contact/index.html">Contact</a>
     </nav>
   </div>
@@ -111,11 +112,11 @@ FILES:synth-firmware="... /usr/lib/systemd/system/dfx-mgr-fw-load.service.d/reta
 
   <section id="build-and-flash" class="prose">
     <h2>From package to image</h2>
-    <p>I ran the focused <code>synth-firmware</code> build; it completed successfully in 2 minutes 10 seconds. Codex then inspected both the recipe's staged target root and its split package and found the exact 30-byte drop-in at <code>/usr/lib/systemd/system/dfx-mgr-fw-load.service.d/retain-state.conf</code>, root-owned with mode <code>0644</code>. The build result was not “exit zero”; it was the intended file, in the intended package, with the intended content and permissions.</p>
+    <p>I ran the focused <code>synth-firmware</code> build; it completed successfully in 2 minutes 10 seconds. Codex then inspected both the recipe's staged target root and its split package and found the exact 30-byte drop-in at <code>/usr/lib/systemd/system/dfx-mgr-fw-load.service.d/retain-state.conf</code>, root-owned with mode <code>0644</code>.</p>
     <p>I asked how much of the full build we were about to repeat and whether the previous known-good image was safe. Codex explained that BitBake would reuse almost all unchanged artifacts but regenerate the image assembly, and copied the accepted 23 September compressed image outside the disposable <code>build/tmp</code> tree before we continued. I ran <code>bitbake synth-image</code>. Six minutes later it had produced a new compressed WIC with SHA-256 <code>fc773892ceb48fb1f93c3343b08872d25d30275a721ce1a2d5d2c99749e6afbe</code>. Codex opened the deployed ext4 artifact directly, found the same drop-in, and confirmed that the manifest retained <code>dfx-mgr</code>, <code>synth-firmware</code> and <code>synth-live</code>.</p>
     <p>I plugged in the only spare card. Codex examined it read-only and identified my Ubuntu 24.04 rollback deployment from its partition labels, service definition and firmware hash. I authorized its destruction with appropriate ceremony.</p>
     <blockquote class="quote">“Annihilate it.”</blockquote>
-    <p>Codex's first privileged write attempt correctly stopped at sudo authentication, although the retained workstation knowledge already described the graphical authorization path. I ran the write myself. Codex then launched the same write through the proper mechanism before learning that mine had already finished, so the card received the identical 1.59 GB WIC twice. The mistake remained in the account rather than being edited into competence. The second pass was redundant but harmless; Codex compared the entire device byte-for-byte with the source WIC, confirmed the expected FAT <code>boot</code> and ext4 <code>root</code> partitions, and powered the reader off cleanly.</p>
+    <p>Codex's first privileged write attempt correctly stopped at sudo authentication, although the retained workstation knowledge already described the graphical authorization path. I ran the write myself. Codex then launched the same write through the proper mechanism before learning that mine had already finished, so the card received the identical 1.59 GB WIC twice. The second pass was redundant but harmless; Codex compared the entire device byte-for-byte with the source WIC, confirmed the expected FAT <code>boot</code> and ext4 <code>root</code> partitions, and powered the reader off cleanly.</p>
     <p>I moved the card to the KV260 and supplied the final kind of evidence. The board booted from the newly produced image and immediately made audible FC25-controlled sound. The artifact emitted by the build worked without recreating the manual board-side fix.</p>
     <blockquote class="quote">“It booted—and it's making them #sounds.”</blockquote>
     <p>Then I killed and de-killed the FC25. The instrument survived. The watcher restarted the synthesizer while the successful firmware-loader oneshot remained logically active, so systemd did not ask <code>dfx-mgr</code> to program the already occupied PL slot again. The physical test answered the exact question which had started the session.</p>
@@ -124,7 +125,7 @@ FILES:synth-firmware="... /usr/lib/systemd/system/dfx-mgr-fw-load.service.d/reta
   <section id="result" class="prose">
     <h2>Result: the image is the product</h2>
     <p>The correction now lives in the build inputs, travels through the firmware package, appears in the assembled root filesystem, and survives the final transition onto hardware. A normal <code>bitbake synth-image</code> produced a card which booted, played, lost its MIDI controller, found it again and kept playing. There was no post-build image edit and no repair on the board.</p>
-    <p>The source change was tiny. The other product was a working model of BitBake source discovery, staging, package ownership, systemd state and PL lifecycle, acquired conversationally and checked at every boundary against something real. Codex adapted the explanation to the system and to how I think; I challenged it, implemented it and supplied the hardware judgement it could not. The two-terminal method did exactly what it was there to do.</p>
+    <p>The source change was tiny. The other product was a working model of BitBake source discovery, staging, package ownership, systemd state and PL lifecycle, acquired conversationally and checked at every boundary against something real. Codex adapted the explanation to the system and to how I think; I challenged it, implemented it and supplied the hardware judgement it could not.</p>
     <p class="tombstone" aria-label="End of note">□</p>
   </section>
 

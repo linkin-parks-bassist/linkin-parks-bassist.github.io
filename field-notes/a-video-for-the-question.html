@@ -37,7 +37,8 @@
     <nav>
       <a href="../about/index.html">About</a>
       <a href="../projects/index.html">Projects</a>
-      <a href="index.html" aria-current="page">Field Notes</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../maths/index.html">Maths</a>
       <a href="../contact/index.html">Contact</a>
     </nav>
   </div>
@@ -111,7 +112,7 @@ cached speech + measured timing
 timestamp-driven animation + audio mix
         ↓
 video + captions + transcript + provenance</code></pre>
-    <p>The agent moved the reusable machinery into a user-wide installation and registered an authoring skill, so another subject need not start with another renderer. The renderer is reusable. The thinking that makes a particular explanation work is still specific to the question.</p>
+    <p>The agent moved the reusable machinery into a user-wide installation and registered an authoring skill, so another subject need not start with another renderer.</p>
   </section>
 
   <section class="prose">
@@ -214,8 +215,8 @@ video + captions + transcript + provenance</code></pre>
     <p>I now have a working way to request and revise a private informational film using material I am already investigating. That seems worth keeping. It is adjacent to my interest in <a href="../boarbarktree/index.html">making mathematical explanations</a>, except that here I am also the intended viewer, and the explanation can be revised around my immediate confusion.</p>
     <p>The useful result was an explanation that followed my questions closely enough to get me unstuck. The agent had the context, could inspect public documentation and artifacts, and could do the mechanical production work. I could interrupt when the account was technically accurate but still explained nothing I was wondering about. It took several such interruptions to get here.</p>
     <p>This note was drafted with the agent from that recorded exchange. I supplied the direction, the criticism and the decision to document the experiment. The final viewing held my attention and left me understanding relationships I had struggled with at the start. Whether I retain that understanding and can use it in practice is still to come. For now, I am tickled pink.</p>
-    <p>My next reaction was to want thousands of these—not a literal production quota, but a way to learn like this whenever I get stuck. That changes the engineering question. We need to preserve the actual reference performance, transcript, model revision and accepted takes, rather than merely save an adjective-filled voice prompt. The agent archived a hash-verified production snapshot and added the beginnings of resumable batch execution. Caching avoids generating the same speech twice. Making new explanations this good, cheaply and repeatedly enough to become an everyday learning tool, is the next experiment.</p>
-    <p>We checked the first part rather than just calling it reproducible: replaying the archived sources and narration on the same setup produced an MP4 with exactly the same SHA-256 hash as the accepted film. That preserves this performance. It does not establish that fresh stochastic speech on another topic or machine will sound identical. The reusable profile pins the model revision and reference; the next useful test is whether several different explanations retain what made this one work.</p>
+    <p>My next reaction was to want thousands of these so I could learn like this whenever I got stuck. That changes the engineering question. We need to preserve the actual reference performance, transcript, model revision and accepted takes, rather than merely save an adjective-filled voice prompt. The agent archived a hash-verified production snapshot and added the beginnings of resumable batch execution. Caching avoids generating the same speech twice. Making new explanations this good, cheaply and repeatedly enough to become an everyday learning tool, is the next experiment.</p>
+    <p>We checked the first part rather than just calling it reproducible: replaying the archived sources and narration on the same setup produced an MP4 with exactly the same SHA-256 hash as the accepted film. The reusable profile pins the model revision and reference; the next useful test is whether several different explanations retain what made this one work.</p>
     <p>I want to use this when an unfamiliar software boundary or processing path stops making sense: make an explanation around that question, then return to building and testing. Embedded Linux and computer vision give me plenty of opportunities to find out whether it helps.</p>
     <p class="tombstone" aria-label="End of note">□</p>
   </section>

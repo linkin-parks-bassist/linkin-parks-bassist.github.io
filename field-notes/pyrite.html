@@ -11,7 +11,7 @@
   </style>
 </head>
 <body class="field-note"><main>
-  <div class="topline"><a href="../index.html">David Farrell</a><nav><a href="../about/index.html">About</a><a href="../projects/index.html">Projects</a><a href="index.html" aria-current="page">Field Notes</a><a href="../contact/index.html">Contact</a></nav></div>
+  <div class="topline"><a href="../index.html">David Farrell</a><nav><a href="../about/index.html">About</a><a href="../projects/index.html">Projects</a><a href="index.html" aria-current="location">Field Notes</a><a href="../maths/index.html">Maths</a><a href="../contact/index.html">Contact</a></nav></div>
   <p class="crumb"><a href="index.html">← Field Notes</a></p>
   <section class="page">
     <div class="eyebrow">Field note · 9 November 2026</div>
@@ -61,13 +61,13 @@
       <li>YOLOv4-tiny: 153, 202 and 253 FPS.</li>
       <li>YOLOv3-tiny: 174, 232 and 264 FPS.</li>
     </ul>
-    <p>The first two changes give identical results: all three models still pass all ten checks at the same tolerances. Half precision doesn't, quite. It finds the same objects in every image, with a worst box overlap of 0.998 and confidences within 0.003, which is outside the 0.001 I set for the pass mark (4 of 10 checks for YOLOv3-tiny, 7 of 10 for the other two), so it's a speed-for-precision trade and not a free lunch.</p>
+    <p>The first two changes give identical results: all three models still pass all ten checks at the same tolerances. Half precision doesn't, quite. It finds the same objects in every image, with a worst box overlap of 0.998 and confidences within 0.003, which is outside the 0.001 I set for the pass mark (4 of 10 checks for YOLOv3-tiny, 7 of 10 for the other two).</p>
     <p>One more thing from re-running everything: the baseline numbers came out higher than the ones I published. The same binary that gave 9.4 FPS on YOLOv4 and 106 and 91 on the tiny models gave 13.6, 174 and 153 today, so the figures in the last note were about a third low. I don't know why, and I haven't been able to reproduce the lower ones.</p>
   </section>
 
   <section class="prose" id="next">
     <h2>Where that leaves it</h2>
-    <p>Which is great news, because it means the port was right all along. The original run - one pass of the agent with AMD's skill - got the kernels translated correctly the first time, and the thing I'd been unhappy about turned out to be a bug in the golden model I was checking it against. That's properly impressive for a single pass, even allowing for the two lines that needed changing to get it to build and a little bit of effort afterwards to make it fast.</p>
+    <p>The great news is that the port was right all along. The original run - one pass of the agent with AMD's skill - got the kernels translated correctly the first time, and the thing I'd been unhappy about turned out to be a bug in the golden model I was checking it against. That's properly impressive for a single pass, even allowing for the two lines that needed changing to get it to build and a little bit of effort afterwards to make it fast.</p>
     <p>A one-line environment variable getting more than half of the speed-up fits the idea from last time, that a kernel-by-kernel translation leaves optimised libraries on the table, since the better backend was already sitting there. The matrix multiplies appear to be choosing small tiles on this GPU, and bias and activation could be fused into one kernel, so there's more to find. After that there's MIOpen for the convolutions.</p>
     <p>I'd suspected there were cheap optimisations missing from the initial port, so once I'd felt the itch there was no not scratching it. And then, well, what am I if not a real-time processing fan, so with it finally fast enough to be real-time capable, the obvious next thing was to get it going webcam style, YOLO running before my eyes on live camera input. There's a fair bit of latency in it, mind, coming from a variety of sources, and certainly fixable if I were interested in putting in the effort towards truly real-time computer vision. Foreshadowing is a literary device in which—</p>
     <p>So: the KV260's camera streams over Ethernet to <code>/dev/video42</code> on this machine as a webcam, at about 22 FPS, and YOLOv4 on the HIP build reads that device directly, at about 11 FPS end to end. Pointed at my desk, it found the laptop, the keyboard and the mouse (just sitting there, not plugged into anything) - and a second keyboard, which is the laptop's own. It called my water bottle a cup, and missed the second laptop altogether.</p>

@@ -11,7 +11,7 @@
   </style>
 </head>
 <body class="field-note"><main>
-  <div class="topline"><a href="../index.html">David Farrell</a><nav><a href="../about/index.html">About</a><a href="../projects/index.html">Projects</a><a href="index.html" aria-current="page">Field Notes</a><a href="../contact/index.html">Contact</a></nav></div>
+  <div class="topline"><a href="../index.html">David Farrell</a><nav><a href="../about/index.html">About</a><a href="../projects/index.html">Projects</a><a href="index.html" aria-current="location">Field Notes</a><a href="../maths/index.html">Maths</a><a href="../contact/index.html">Contact</a></nav></div>
   <p class="crumb"><a href="index.html">← Field Notes</a></p>
   <section class="page">
     <div class="eyebrow">Field note · 29 October 2026</div>
@@ -75,6 +75,7 @@
     <p>Given the hardware, I expected more than 9.4 FPS from full YOLOv4. I think this comes down to the level of abstraction the port works at. If you were writing this for the GPU from scratch, you would reach straight for pre-optimised library kernels for the heavy layers. A skill-assisted port translates at a finer grain instead - here's what this CUDA kernel does, here's the equivalent HIP kernel - which keeps the code faithful to the original but never swaps in the pre-optimised kernels that would break through the hardware-level bottlenecks. Consistent with that, this build has cuDNN, and therefore its MIOpen equivalent, switched off, so every convolution goes through Darknet's generic im2col-plus-GEMM path rather than tuned convolution kernels.</p>
     <p>HIP is portable by design, so I don't think the translation itself is the problem so much as the route the port took, which makes this possibly an area the skill could improve on - reaching for the optimised libraries where they exist rather than translating kernel by kernel. Or it could just be my run; agents are non-deterministic, and a second attempt might well have gone a different way. Maybe I should have used Opus 5.5.</p>
     <p>Next: an optimisation pass on the port, finding the YOLOv4 discrepancy, and running it on a live feed from my <a href="untearing-retearing-the-frame.html">KV260 webcam</a>.</p>
+    <p>Follow-up: <a href="pyrite.html">Pyrite</a>, in which I find out where the discrepancy came from.</p>
     <p class="tombstone" aria-label="End of note">□</p>
   </section>
   <footer>© 2026 David Farrell · <a href="index.html">back to field notes</a></footer>

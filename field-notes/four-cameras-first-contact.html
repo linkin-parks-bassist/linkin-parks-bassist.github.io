@@ -4,7 +4,7 @@
 <meta name="description" content="Real AR1335 photographs through a KV260 programmable-logic capture pipeline, and the unfinished business at the right edge.">
 <link rel="stylesheet" href="../style.css"></head>
 <body class="field-note"><main>
-<div class="topline"><a href="../index.html">David Farrell</a><nav><a href="../about/index.html">About</a><a href="../projects/index.html">Projects</a><a href="index.html" aria-current="page">Field Notes</a><a href="../contact/index.html">Contact</a></nav></div>
+<div class="topline"><a href="../index.html">David Farrell</a><nav><a href="../about/index.html">About</a><a href="../projects/index.html">Projects</a><a href="index.html" aria-current="location">Field Notes</a><a href="../maths/index.html">Maths</a><a href="../contact/index.html">Contact</a></nav></div>
 <p class="crumb"><a href="index.html">← Field Notes</a></p>
 <section class="page"><div class="eyebrow">Field note · 26 October 2026</div><h1 class="page-title">Four Cameras: First Contact.</h1><p class="section-note">The camera → PL → DDR → PS → host path produces recognizable photographs. Most of each photograph, anyway.</p></section>
 <section class="prose">
@@ -24,7 +24,7 @@
 <p>Finally, the 32-bit YUV422 stream had been widened incorrectly for the 48-bit VPSS input. The original remap discarded the upper byte and inserted zeros between the remaining bytes. The documented two-pixel packing instead keeps all four meaningful bytes together and pads the unused upper bits. That change requires a new bitstream, not a more persuasive capture command.</p>
 <p>These are useful limits on what the earlier implementation result meant. Timing closure established that the described circuit could be placed and routed. It did not establish that the circuit and Linux agreed on interrupts, reset lines or the contents of a pixel beat. The corrected circuit was rebuilt: setup slack was 1.989 ns, hold slack 0.010 ns, and bitstream generation completed without errors. Those figures belong to the corrected design, not the earlier one.</p>
 <p>The finished image included the matching PL bundle and AP1302 firmware, V4L2/media tools and GStreamer plugins. I supplied a freshly formatted ext4 SD card; the image was written to it and verified byte-for-byte. With the card back in the board, QSPI boot firmware and U-Boot handed over to the SD card&#x27;s kernel and root filesystem.</p>
-<p>Linux 6.12.40 reached the EDF 25.11 login prompt and Ethernet came up at 1 Gb/s. The boot log also reported a PS display-driver probe error. That is a separate unresolved display issue, not something to conceal inside a successful Linux boot. First capture can be tested independently of HDMI.</p>
+<p>Linux 6.12.40 reached the EDF 25.11 login prompt and Ethernet came up at 1 Gb/s. The boot log also reported a PS display-driver probe error. First capture can be tested independently of HDMI.</p>
 <h2>First contact</h2>
 <p>The default firmware loader reported the camera bundle loaded. The kernel detected AP1302 revision 0.2.6 and registered four media graphs and four capture nodes. Lane 0 appeared as <code>/dev/video0</code>, on <code>/dev/media3</code> in this boot. The numbering matters less than tracing its entities: <code>ar1335 0</code>, <code>ap1302.3-003c</code>, <code>80040000.csi2rx</code>, <code>80000000.csc</code>, and the lane-0 capture node. The AP1302 test-pattern control was disabled.</p>
 <p>That graph did not start with matching dimensions. The sensor/ISP side described one size, CSI another and the CSC another. The bring-up steps set AP1302 source pad 2, CSI sink pad 0 and CSC sink pad 0 to <code>UYVY8_1X16</code>, then the CSC source to <code>RBG888_1X24</code>. That unusual RBG spelling is the driver&#x27;s media-bus code. The capture device uses RGB24 in memory.</p>
@@ -48,7 +48,7 @@
 <p>Another lane can produce a clean frame with the same format and stride. That does not clear lane 0&#x27;s writer or colour converter; those are separate instances.</p>
 <p>The comparison narrows the question toward camera ingress or lane-0-specific processing. It does not identify the faulty boundary. The clean colour bars are encouraging, but they are also rather irritating: the system can produce a perfectly tidy right edge, just not on the photograph I want. I still do not know why. The strip stays in the picture.</p>
 <h2>Result</h2>
-<p><strong>The camera → PL → DDR → PS → host path has delivered real, recognizable PNGs.</strong> That is tonight&#x27;s completed experiment. The camera is no longer only an arrow in a diagram, and the image is no longer only a recipe.</p>
+<p><strong>The camera → PL → DDR → PS → host path has delivered real, recognizable PNGs.</strong> That is tonight&#x27;s completed experiment.</p>
 <p>The right-edge corruption remains unexplained. A negotiated 30/1 cap is not a measured sustained frame rate. The 1920 × 1536 target, four simultaneous streams, drop behaviour and HDMI compositor remain unvalidated. Next time I will flip a three-sided coin to determine whether I will attach a second camera, output the video stream via HDMI, or investigate rampant corruption on the far right.</p>
 <p class="tombstone" aria-label="End of note">□</p>
 </section><footer>© 2026 David Farrell · <a href="index.html">back to field notes</a></footer></main></body></html>

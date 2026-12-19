@@ -15,21 +15,62 @@
       <a href="../about/index.html">About</a>
       <a href="../projects/index.html" aria-current="page">Projects</a>
       <a href="../field-notes/index.html">Field Notes</a>
+      <a href="../maths/index.html">Maths</a>
       <a href="../contact/index.html">Contact</a>
     </nav>
   </div>
 
   <section class="page">
     <h1 class="page-title">Projects.</h1>
-    <p class="section-note">A few things I keep coming back to: programmable hardware, tools that make it easier to reason about systems, and projects where software has to meet the physical world.</p>
+    <div class="cards two">
+      <div class="card">
+        <span class="number">01 / FPGA audio</span>
+        <h2>Kestrel</h2>
+        <p>A programmable effects pedal with a Tang Nano 20K FPGA doing the audio DSP and an ESP32-P4 running the interface and effect compiler. You can drag the effects into a different order on the 5-inch MIPI touchscreen and reconfigure the signal path while you play.</p>
+        <p>I designed a carrier PCB for the two boards and the SGTL5000 audio codec.</p>
+        <div class="links"><a href="https://github.com/linkin-parks-bassist/kestrel">GitHub →</a><a href="https://www.youtube.com/watch?v=e2wT8DbJjVs">Demo video →</a></div>
+      </div>
+      <div class="card">
+        <span class="number">02 / HDL</span>
+        <h2>Pigen</h2>
+        <p>My <b>Pi</b>peline <b>Gen</b>erator extends SystemVerilog so I can specify the widths, storage and cycle timing explicitly and leave the ready/valid handshakes and occupancy logic to the compiler.</p>
+        <p>I can mix <code>buf</code>, <code>port</code>, <code>fifo</code>, <code>skid</code>, <code>axi4_stream</code>, <code>axi4_lite</code>, <code>axi4</code> and <code>when (outgoing &lt;= next_value)</code> with plain SystemVerilog. It compiles whole streaming pipelines, including an MNIST CNN and my 16-bit fixed-point YOLOv3-tiny core, which runs at about 30 FPS on a KV260.</p>
+        <div class="links"><a href="https://github.com/linkin-parks-bassist/pigen">GitHub →</a></div>
+      </div>
+      <div class="card">
+        <span class="number">03 / Agent infrastructure</span>
+        <h2>CointOS</h2>
+        <p>Persistent agents sleep until an event they’ve subscribed to wakes them up (a file change, timer, Telegram message, lifecycle event or semantic trigger). They can delegate jobs to ephemeral agents across stations, recursively, with optional Landlock or bubblewrap isolation.</p>
+        <p>For agents sharing a local GPU, <code>cointos_scheduler</code> uses weighted preemptive time-slicing and KV cache snapshots, while <code>cointos_router</code> selects between local and hosted inference.</p>
+        <div class="links"><a href="https://github.com/linkin-parks-bassist/CointOS">GitHub →</a></div>
+      </div>
+      <div class="card">
+        <span class="number">04 / Agent infrastructure</span>
+        <h2>Knowledgetrees</h2>
+        <p>A native C11 CLI and a 23-tool MCP server index the contents of a <code>.knowledge/</code> directory by natural-language question. A standalone <code>![[address]]</code> inlines another answer along with its source and revision.</p>
+        <p>Whole-leaf rewrites check the revision you read, while executable <code>Proof:</code> checks help distinguish passing (green), unverified (yellow) and falsified or broken (brown) leaves. The agent harness handles access approvals.</p>
+        <div class="links"><a href="https://github.com/linkin-parks-bassist/knowledgetrees">GitHub →</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Other projects.</h2>
     <div class="cards">
-      <div class="card"><span class="number">Mathematical explanations</span><h3>Boarbarktree</h3><p>My maths YouTube channel, including the three-part series <em>You Could Have Invented Homology</em>.</p><div class="links"><a href="../boarbarktree/index.html">Boarbarktree →</a></div><small>Mathematics · animation · explanation</small></div>
-      <div class="card"><span class="number">01 / FPGA audio</span><h3>Kestrel</h3><p>A real-time FPGA audio DSP platform built around per-sample effects processing, flexible control, and low-cost hardware.</p><code>audio in → FPGA DSP → audio out</code><div class="links"><a href="https://github.com/linkin-parks-bassist/kestrel">GitHub →</a></div><small>Active · SystemVerilog · DSP · embedded UI</small></div>
-      <div class="card"><span class="number">02 / FPGA audio</span><h3>Lyrebird</h3><p>A sixteen-voice polyphonic synthesizer on an AMD Kria KV260. A USB MIDI controller is read on the Linux side and written into registers in the programmable logic, where an HLS DSP core generates 24-bit, 48 kHz audio: phase-modulation voices with wavefolding, filters, envelopes and LFOs, and a shared reverb, played out over I2S.</p><code>MIDI → Linux → PL registers → HLS → I2S</code><small>Active · Vitis HLS · SystemVerilog · KV260</small></div>
-      <div class="card"><span class="number">03 / HDL</span><h3>Pigen</h3><p><b>Pi</b>peline <b>Gen</b>erator: An experimental hardware description language centered on pipelines, implicit flow control and making streaming hardware easier to express.</p><code>buf · port · fifo[n] · skid</code><div class="links"><a href="https://github.com/linkin-parks-bassist/pigen">GitHub →</a></div><small>Active · compiler design · RTL · dataflow</small></div>
-      <div class="card"><span class="number">04 / Agent infrastructure</span><h3>Knowledgetrees</h3><p>A semantic filesystem for agent knowledge: small, addressable pieces of technical state that can be updated, checked and reused across long-running work.</p><code>kt where am i</code><div class="links"><a href="https://github.com/linkin-parks-bassist/knowledgetrees">GitHub →</a></div><small>Active · agents · MCP · verification</small></div>
-      <div class="card"><span class="number">05 / Agent infrastructure</span><h3>CointOS</h3><p>Local-first orchestration for my personal AI agents. It turns requests from the terminal or Telegram into durable agent work, coordinates local model inference, and keeps resource use in check on my own machine.</p><code>request → durable work → local inference</code><div class="links"><a href="https://github.com/linkin-parks-bassist/CointOS">GitHub →</a></div><small>Active · Python · agents · local inference</small></div>
-      <div class="card"><span class="number">06 / Animation</span><h3>Whiteboard</h3><p>A text-driven animation tool for hand-drawn-style maths explainer videos. You write a spec, it renders the video, and it uses my own captured handwriting for the notation. I built it to make Boarbarktree videos practical again.</p><code>write spec → render → adjust → publish</code><div class="links"><a href="https://github.com/linkin-parks-bassist/whiteboard">GitHub →</a></div><small>In progress · C · animation · maths</small></div>
+      <div class="card" id="lyrebird">
+        <span class="number">FPGA audio</span><h3>Lyrebird</h3>
+        <p>On my sixteen-voice KV260 synthesizer, Linux reads MIDI events from a USB controller and writes the voice parameters into registers in the programmable logic. An HLS core generates the 24-bit, 48 kHz audio, with phase modulation, wavefolding and a shared reverb, and sends it out over I2S.</p>
+      </div>
+      <div class="card" id="whiteboard">
+        <span class="number">Animation</span><h3>Whiteboard</h3>
+        <p>I built Whiteboard to make Boarbarktree videos without having to animate every pen stroke by hand. It renders a text description of the animation using samples of my own handwriting for the notation.</p>
+        <div class="links"><a href="https://github.com/linkin-parks-bassist/whiteboard">GitHub →</a></div>
+      </div>
+      <div class="card" id="boarbarktree">
+        <span class="number">Mathematical explanations</span><h3>Boarbarktree</h3>
+        <p>My maths YouTube channel, including the three-part series <em>You Could Have Invented Homology</em>.</p>
+        <div class="links"><a href="../boarbarktree/index.html">Boarbarktree →</a></div>
+      </div>
     </div>
   </section>
 

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../style.css">
 </head>
 <body class="field-note"><main>
-  <div class="topline"><a href="../index.html">David Farrell</a><nav><a href="../about/index.html">About</a><a href="../projects/index.html">Projects</a><a href="index.html" aria-current="page">Field Notes</a><a href="../contact/index.html">Contact</a></nav></div>
+  <div class="topline"><a href="../index.html">David Farrell</a><nav><a href="../about/index.html">About</a><a href="../projects/index.html">Projects</a><a href="index.html" aria-current="location">Field Notes</a><a href="../maths/index.html">Maths</a><a href="../contact/index.html">Contact</a></nav></div>
   <p class="crumb"><a href="index.html">← Field Notes</a></p>
   <section class="page">
     <div class="eyebrow">Field note · 27 October 2026</div>
@@ -37,7 +37,7 @@
     <p>This rules out the duplicated video pipelines themselves being bogus - and hits at something happening at the junction from reality to fabric. The comparison establishes that this system can deliver a clean PNG at this format and stride. The camera path still has several places where it could go wrong.</p>
     <pre><code>AR1335 → AP1302 → MIPI CSI-2 RX → CSC → framebuffer writer → DDR → V4L2 → PNG</code></pre>
     <h2>AR1335 → AP1302 → MIPI CSI-2 RX</h2>
-    <p>If my camera's busted, that would be pretty annoying. With a view to contradiction, let's assume not, and look rightward through the troublesome triple, to the the AP1302.</p>
+    <p>If my camera's busted, that would be pretty annoying. With a view to contradiction, let's assume not, and look rightward through the troublesome triple, to the AP1302.</p>
     <p>A quick refresher: according to the internet, the sentence "AP1302 is an imaging co-processor capable of processing up to 13 MP onsemi primary camera as well as a front facing camera" is gramatical. Sure. Here's a better explanation, provided by me, and double-checked by my Vivado doc search-enabled gpt-6.1-Sol: It's a chip that lives on the carrier, between the MIPI-CSI camera connector J7 and the k26 SoM, and provides pre-processing for image data arriving via that connector. One handy function of the AP1302 is - it has its own test-pattern generator. Well! Let's see if that makes it through my pipeline unscathed via <code>v4l2-ctl -d /dev/v4l-subdev9 --set-ctrl=test_pattern=3</code></p>
     <figure class="terminal-capture"><a href="disturbed-bars.png"><img src="disturbed-bars.png" width="1280" height="720" alt="AP1302-generated colour bars with disturbed transitions, a patterned right-edge strip and a dark-green margin."></a><figcaption>It does not.</figcaption></figure>
     <p>Ah, it arrives quite scathed, indeed! My <em>reductio-ad-inconvenientum</em> had been validated; most likely, the problem is downstream of the camera. Hooray!</p>

@@ -14,7 +14,8 @@
     <nav>
       <a href="../about/index.html">About</a>
       <a href="../projects/index.html">Projects</a>
-      <a href="index.html" aria-current="page">Field Notes</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../maths/index.html">Maths</a>
       <a href="../contact/index.html">Contact</a>
     </nav>
   </div>
@@ -34,12 +35,12 @@
   <section id="method" class="prose">
     <h2>Methodology</h2>
     <p>This is the second day of my first encounter with building embedded Linux. Yesterday I built a PetaLinux image for the first time. Today I am going to use the EDF tools myself, with an agent alongside me to search the documentation, inspect the existing synthesizer and its Vivado design, explain unfamiliar parts of the flow, and keep this page current as the experiment unfolds.</p>
-    <p>The division of labour matters. I will run the embedded Linux tools and make the decisions; the agent can use the project files, AMD documentation and the Vivado MCP integration to shorten the research and feedback loops. This note will be revised throughout the session from what actually happens. It is not a set of instructions written in advance, and it does not yet have a result.</p>
+    <p>I will run the embedded Linux tools and make the decisions; the agent can use the project files, AMD documentation and the Vivado MCP integration to shorten the research and feedback loops. This note will be revised throughout the session from what actually happens. It is not a set of instructions written in advance, and it does not yet have a result.</p>
   </section>
 
   <section id="starting-point" class="prose">
     <h2>Starting point</h2>
-    <p>The input is not a toy hello-world design. The existing system is a sixteen-voice synthesizer whose programmable logic generates the audio. A C program on Linux reads the FC25 as an ALSA Sequencer source and writes voice and control state into the PL register map. Two systemd services load the hardware, wait for the named MIDI device, start <code>synth_live</code> and recover when the keyboard disconnects and returns.</p>
+    <p>The existing system is a sixteen-voice synthesizer whose programmable logic generates the audio. A C program on Linux reads the FC25 as an ALSA Sequencer source and writes voice and control state into the PL register map. Two systemd services load the hardware, wait for the named MIDI device, start <code>synth_live</code> and recover when the keyboard disconnects and returns.</p>
     <p>I know the application works on the board. What I do not yet know is how EDF wants me to express that complete runtime: the application and <code>libasound</code>, the ALSA tools and kernel support, the services, the FPGA payload and its device-tree overlay. I also do not yet know which parts of the working Ubuntu deployment can carry across unchanged.</p>
   </section>
 
