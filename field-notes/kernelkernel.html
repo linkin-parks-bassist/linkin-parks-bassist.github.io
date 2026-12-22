@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KernelKernel: An Operating System in HIP Kernels · David Farrell</title>
+  <meta name="description" content="Seeing how much of an operating system I could put inside native HIP kernels before the CPU was left with nothing to do but run errands.">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .prose > p:not(.tombstone) { text-align: justify; hyphens: auto; }
+  </style>
+</head>
+<body class="field-note"><main>
+  <div class="topline">
+    <a href="../index.html">David Farrell</a>
+    <nav>
+      <a href="../about/index.html">About</a>
+      <a href="../projects/index.html">Projects</a>
+      <a href="index.html" aria-current="location">Field Notes</a>
+      <a href="../mathematics/index.html">Mathematics</a>
+      <a href="../contact/index.html">Contact</a>
+    </nav>
+  </div>
+  <p class="crumb"><a href="index.html">← Field Notes</a></p>
+
+  <section class="page">
+    <div class="eyebrow">Field note · 9 December 2026</div>
+    <h1 class="page-title">KernelKernel: An Operating System in HIP Kernels</h1>
+    <p class="section-note">Seeing how much of an operating system I could put inside native HIP kernels before the CPU was left with nothing to do but run errands.</p>
+  </section>
+
+  <section class="prose">
+    <h2>The kernel of a thought</h2>
+    <p>Walking down the street, I had the kernel of a thought: can I build a kernel out of kernels?</p>
+    <p>A reach of a pun, but, I do wonder? It would be illustrative of just how flexible GPU kernels can be. Not long ago, a project like this would have stayed permanently on the "stupid idea I'd kind of love to build, except it would take way too much of my own time" pile. With agentic AI around now, that whole calculation is different: it turned into a fun experiment to see what my agents could whip up while following an architecture I laid out for them.</p>
+    <p>Most of my HIP kernel work on the Radeon 8060S in my Strix Halo has gone into multiple CUDA-to-HIP ports, studying the porting process in depth, and spending a lot of time optimising inference engines (<a href="pyrite.html">Darknet</a> and a <a href="bespoke-qwen-35b-a3b-engine.html">bespoke inference engine for Qwen4</a> among them). For all the engineering that goes into squeezing performance out of those compute kernels, the workloads themselves still mostly come down to feeding big matrix multiplies to the GPU. I wanted to see what happens when you point HIP kernels at something rather less obliging: a hosted OS kernel whose process table, syscall handler, RAM filesystem, pipes and scheduler all live in native GPU kernels.</p>
+    <p>The Linux kernel, HIP and AMD's firmware still sit underneath as the platform, of course, so the real trick was keeping the CPU from quietly doing the interesting kernel work. To keep everybody honest, the specification I handed to the coding agents put a hard ceiling of 999 physical lines on the entire production host program, headers included. The CPU is allowed to move bytes, poll stdin and launch whatever GPU kernels the device kernel tells it to launch, and that's it: it has no process table, no ready queue, no path resolver and no idea what a syscall even is.</p>
+
+    <h2>Three kernels and a 358-line errand boy</h2>
+    <p>On the build side, the GPU kernel code compiles straight to a standalone code object (<code>os.hsaco</code>) using AMD's core SDK 10.2.0 (<code>rocm-sdk-core==10.2.0</code>, targeting <code>gfx1151</code>), which the host loads through the HIP module API (<code>hipModuleLoad</code>, <code>hipModuleGetFunction</code> and <code>hipModuleLaunchKernel</code>) to launch kernels on a single explicit-copy stream. Because AMD's compiler doesn't ship with a RISC-V backend, a separate Ubuntu Clang 18 and LLD 18 toolchain cross-compiles the guest userland that runs atop the kernel to freestanding 32-bit RISC-V (<code>rv32im</code>).</p>
+    <p>Rather than relying on device-side dynamic parallelism or leaving a persistent spin-waiting kernel camping on the GPU, the entire OS kernel boils down to three compute-kernel entry points in twenty lines of HIP:</p>
+    <div class="panel">
+      <div class="panel-head">gpu/kernels.hip</div>
+<pre><code>#include &lt;hip/hip_runtime.h&gt;
+#include "services.h"
+
+extern "C" __global__ void kk_boot(void *arena, KTransport *transport, uint64_t) {
+    if (blockIdx.x || blockIdx.y || blockIdx.z ||
+        threadIdx.x || threadIdx.y || threadIdx.z) return;
+    boot(*(OS *)arena, *transport);
+}
+extern "C" __global__ void kk_control(void *arena, KTransport *transport, uint64_t) {
+    if (blockIdx.x || blockIdx.y || blockIdx.z ||
+        threadIdx.x || threadIdx.y || threadIdx.z) return;
+    control(*(OS *)arena, *transport);
+}
+extern "C" __global__ void kk_run(void *arena, KTransport *, uint64_t) {
+    uint32_t i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (blockIdx.y || blockIdx.z || threadIdx.y || threadIdx.z) return;
+    if (i &gt;= NPROC) return;
+    Process &amp;p = ((OS *)arena)-&gt;processes[i];
+    if (p.state == RUNNABLE) execute(p);
+}</code></pre>
+    </div>
+    <p>At startup, the host allocates a 32 MiB kernel arena with <code>hipMalloc</code> (which it treats as nothing more than opaque bytes) alongside a ~1 MiB transport struct, copies the boot image across, and launches the <code>kk_boot</code> kernel once. From there, the <code>kk_control</code> kernel runs the show. After servicing any trapped or blocked processes, it calls <code>publish</code> to set the next epoch's instruction budgets and write out a 1,056-byte <code>KPlan</code> containing up to sixteen 64-byte kernel command descriptors for the host to follow:</p>
+    <div class="panel">
+      <div class="panel-head">gpu/services.h · publish()</div>
+<pre><code>KK_DEVICE inline void publish(OS &amp;s, KTransport &amp;t) {
+    KPlan &amp;p = t.plan;
+    zero(&amp;p, sizeof(p));
+    p.version = KK_VERSION;
+    p.capacity = KK_COMMANDS;
+    p.generation = ++s.generation;
+    p.consumed = s.consumed;
+    if (s.output_size) {
+        KCommand &amp;c = command(p, KK_CONSOLE);
+        c.length = s.output_size;
+    }
+    if (s.halt) {
+        KCommand &amp;c = command(p, KK_HALT);
+        c.argument = s.halt == 1 ? 0 : 2;
+        return;
+    }
+    bool runnable = false;
+    uint64_t deadline = s.now + 10000000;
+    for (int i = 0; i &lt; NPROC; ++i) {
+        Process &amp;proc = s.processes[i];
+        proc.budget = 0;
+        if (proc.state == RUNNABLE) {
+            runnable = true;
+            proc.budget = QUANTUM * (s.policy ? proc.weight : 1);
+            proc.scheduled_policy = s.policy;
+        }
+        if (proc.state == SLEEPING &amp;&amp; proc.deadline &lt; deadline) deadline = proc.deadline;
+    }
+    KCommand &amp;poll = command(p, KK_POLL);
+    poll.flags = 1;
+    poll.length = INPUT_BYTES - s.input_count &lt; 64 ? INPUT_BYTES - s.input_count : 64;
+    poll.argument = runnable ? s.now : deadline;
+    KCommand &amp;upload = command(p, KK_UPLOAD);
+    upload.length = KK_EVENTS;
+    if (runnable) dispatch_plan(p, KK_RUN, NPROC);
+    dispatch_plan(p, KK_CONTROL, 1);
+    command(p, KK_EXCHANGE);
+}</code></pre>
+    </div>
+    <p>That single function doubles as both kernel scheduler and command queue. Each runnable slot gets either a flat <code>QUANTUM</code> of 512 instructions or a weighted slice when <code>s.policy</code> is enabled. Whenever anything is runnable, the GPU kernel tells the host to poll straight away and launch the <code>kk_run</code> kernel across all 32 slots; when everything is idle, it hands back a 10 ms poll deadline (or the nearest sleeper's wakeup time, if that's sooner) before scheduling the next <code>kk_control</code> kernel pass. As for the host itself, it came in at 358 physical lines (291 in <code>host/main.cpp</code> and 67 in <code>include/kk_abi.h</code>, checked against CMake's <code>compile_commands.json</code>) and spends its whole life checking the kernel plan's generation number, bounds and tokens before mechanically carrying it out.</p>
+
+    <h2>A shell around the kernel, a pipe and a few deliberate crashes</h2>
+    <p>Inside that 32 MiB kernel arena sit 32 process slots, each with 256 KiB of zero-initialised linear memory, alongside an in-kernel RAM filesystem holding up to 96 files and directories (64 KiB per regular file), 128 open file descriptions and 16 kernel pipes of 256 bytes each. The guest userland consists of 27 freestanding RV32IM programs (<code>sh</code>, <code>ps</code>, <code>ls</code>, <code>cat</code>, <code>echo</code>, <code>mkdir</code>, <code>rm</code>, <code>producer</code>, <code>consumer</code>, <code>spin</code>, a handful of deliberate crashers and a few others) packed into <code>boot.img</code> from a single C source file and talking to the GPU kernel through 26 syscalls via <code>ecall</code>.</p>
+    <p>Guest isolation is handled by the in-kernel RV32IM interpreter in <code>gpu/rv32.h</code>. Addresses below <code>0x1000</code> are off-limits, code and constants are read-execute only, data above the text boundary is read-write and non-executable (the kernel itself only checks 4-byte alignment; the 4 KiB boundary comes from how the guest binary is laid out), and every load, store and fetch is bounds- and alignment-checked. In the automated HIP integration test on the 8060S, <code>fault</code>, <code>faultload</code>, <code>faultfetch</code> and <code>misalign</code> each trap cleanly inside the kernel's interpreter, exit with status <code>128 + reason</code> (129 for fetch or target faults, 130 for data faults), release their kernel descriptors and leave both the shell and a background <code>checksum &amp;</code> job unscathed, without ever faulting the native HIP kernel or triggering a kernel panic.</p>
+    <p>There's no traditional context switch saving registers onto a kernel stack either. Each process keeps its program counter, 32 registers, memory bounds and 256 KiB address space permanently inside its slot in the GPU kernel arena, and the <code>kk_run</code> kernel simply hands each runnable slot its own thread. Switching back from a guest to the kernel just means dropping out of the interpreter loop when its budget runs out, it hits an <code>ecall</code>, or it faults:</p>
+    <div class="panel">
+      <div class="panel-head">gpu/rv32.h · fault() and execute()</div>
+<pre><code>KK_DEVICE inline void fault(Process &amp;p, uint32_t reason) {
+    p.fault = reason;
+    p.pending = S_EXIT;
+    p.r[10] = 128 + reason;
+    p.state = TRAP;
+}
+KK_DEVICE inline void execute(Process &amp;p) {
+    for (uint32_t step = 0; step &lt; p.budget &amp;&amp; p.state == RUNNABLE; ++step) {
+        if ((p.pc &amp; 3) || p.pc &lt; 4096 || p.pc &gt; p.text_end ||
+            p.text_end - p.pc &lt; 4) { fault(p, 1); break; }
+        uint32_t ins = word(p.memory + p.pc);
+        uint32_t op = ins &amp; 127, rd = (ins &gt;&gt; 7) &amp; 31;
+        uint32_t f = (ins &gt;&gt; 12) &amp; 7, rs = (ins &gt;&gt; 15) &amp; 31;
+        uint32_t rt = (ins &gt;&gt; 20) &amp; 31, hi = ins &gt;&gt; 25;
+        uint32_t a = p.r[rs], b = p.r[rt], result = 0;
+        uint32_t next = p.pc + 4;
+        bool write = true, ok = true;
+        ++p.instructions;
+        // ... RV32IM branch, ALU, multiply/divide, load and store decoding ...
+        } else if (op == 0x73 &amp;&amp; ins == 0x73) {
+            p.pending = p.r[17];
+            p.state = TRAP;
+            write = false;
+        } else if (op == 0x0f &amp;&amp; f == 0 &amp;&amp; rd == 0 &amp;&amp; rs == 0) {
+            write = false;
+        } else ok = false;
+        if (!ok) { fault(p, 3); break; }
+        if (next &amp; 3) { fault(p, 1); break; }
+        if (write &amp;&amp; rd) p.r[rd] = result;
+        p.r[0] = 0;
+        p.pc = next;
+    }
+}</code></pre>
+    </div>
+    <p>Before decoding each instruction, the loop checks <code>p.pc</code> against the read-execute text window, writes results straight back into <code>p.r[]</code> and <code>p.pc</code>, and yields to the <code>kk_control</code> kernel either when <code>step</code> reaches <code>p.budget</code> or when an <code>ecall</code> stashes the syscall number from <code>a7</code> (<code>p.r[17]</code>) in <code>p.pending</code> and flips <code>p.state</code> to <code>TRAP</code>. Once <code>kk_control</code> finishes servicing the call, it drops the return value into <code>p.r[10]</code> and marks the slot <code>RUNNABLE</code> again for the next kernel launch.</p>
+    <p>The rest of the integration run checks that the kernel machinery actually behaves like a real kernel. Running <code>producer 10000 | consumer 1</code> pushes 10,000 bytes through a 256-byte pipe while the consumer deliberately sleeps between reads, exercising real pipe-full blocks and wakeups before landing at checksum <code>1094920</code>. You can also switch kernel schedulers on the fly without touching the host binary (same SHA256 throughout). With two <code>spin &amp;</code> processes given weights 8 and 1, round-robin (512 instructions per runnable process per epoch) gave them 94,720 instructions each across the test window, while <code>sched weighted</code> (up to <code>512 × weight</code>, capped at 4,096) gave them 274,432 and 34,304, an exact 8:1 split. Across that 5.21-second run, the trace checker verified 31,053 post-bootstrap kernel launches over 15,684 plan generations, matching every submission back to the descriptor the GPU kernel had written.</p>
+
+    <h2>What the stopwatch says about a kernel of kernels</h2>
+    <p>To get a rough feel for how fast, or slow, this kernel actually runs, <code>tools/benchmark.py</code> executes a short terminal-level pass on the real 8060S (two round-robin spinners with 512-instruction budgets, trace enabled, on a shared workstation) and writes the numbers out to <code>docs/evidence/measurements.json</code>:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Measurement</th><th>Median</th><th>Range (min – max)</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Terminal round-trip, idle (<code>echo latency</code>, n=12)</td><td>16.07 ms</td><td>15.47 – 74.88 ms</td><td>p90 72.95 ms</td></tr>
+          <tr><td>Terminal round-trip, two spinners (n=12)</td><td>9.65 ms</td><td>9.50 – 10.33 ms</td><td>p90 9.91 ms</td></tr>
+          <tr><td>10,000-byte pipe, two spinners (n=5)</td><td>115.81 ms</td><td>115.50 – 369.83 ms</td><td>256-byte pipe buffer</td></tr>
+          <tr><td>Combined spinner instruction rate</td><td>4.78M / s</td><td>n/a</td><td>RV32IM instructions across two spinners</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Two things jumped out from those numbers. First, the shell answered <code>echo latency</code> noticeably faster and more steadily with two spinners hammering the kernel (9.65 ms median, 10.33 ms worst case) than when the kernel was sitting idle (16.07 ms median, with a tail stretching out to 74.88 ms). Because the benchmark only measures end-to-end terminal round-trips on a shared workstation, with no per-kernel GPU timestamps or isolated syscall timings, I haven't pinned down the exact cause yet, though waking a quiet GPU from a 10 ms poll deadline is an obvious suspect.</p>
+    <p>Second, even with all the kernel logic stripped out of it, the host binary still burned 1.47 seconds of CPU time during a 1.77-second benchmark run, roughly 83% of a core, just driving 6,926 synchronous HIP kernel launches, 1.34 MB of uploads and 3.67 MB of downloads across 3,477 epochs (about 0.51 ms per epoch on average). Getting the OS kernel off the CPU turns out to be quite a bit easier than getting the kernel-launch overhead off it.</p>
+    <p>There is still plenty missing from this kernel, of course. Everything in the kernel's RAM filesystem vanishes on <code>shutdown</code>; the block-device opcodes exist in the kernel ABI but currently return <code>-ENOSYS</code>, and persistence, permissions, paging and networking are all still on the to-do list. The shell doesn't have <code>cd</code>, globbing, history or terminal job control either, so background output happily prints straight through whatever you're typing (<code>countealphar 0</code> shows up verbatim in the captured demo). Even so, all five test suites pass on real <code>gfx1151</code> hardware, and if I ever want to show someone that HIP kernels on an AMD GPU can do something a bit stranger than matrix multiplies, I now have a 358-line C++ binary that boots a RISC-V shell on an iGPU,</p>
+    <figure class="fig" style="text-align:center;">
+      <img src="err.png" alt="Terminal screenshot: the GPU shell answering mkdir /tmp/demo/ with error -22" style="max-width:100%; height:auto;">
+    </figure>
+    <p>and, as you can see, everything is working perfectly. So now we turn to implementing KernelKernelKernelKernel: a KernelKernel application that computes the <a href="https://en.wikipedia.org/wiki/Kernel_(linear_algebra)">kernel</a> of an integral operator from its <a href="https://en.wikipedia.org/wiki/Schwartz_kernel_theorem">kernel</a>.</p>
+    <p class="tombstone" aria-label="End of note">□</p>
+  </section>
+
+  <footer>© 2026 David Farrell · <a href="index.html">back to field notes</a></footer>
+</main></body>
+</html>
