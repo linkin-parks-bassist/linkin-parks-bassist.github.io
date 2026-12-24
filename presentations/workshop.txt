@@ -20,9 +20,18 @@ This is not a story about pressing a magic AI button. It is a story about moving
 
 CUE: Keep the introduction short. Gesture toward the powered KV260 and controller before advancing.
 
-SLIDE 2: Why is there a synthesizer at AMD on Wheels?
+SLIDE 2: What I Built
+----------------------
+TIMING: 0:45-0:55
+
+SCRIPT:
+First: what I built.
+
+CUE: Use this as a clean section marker, then move straight into the live result.
+
+SLIDE 3: Why is there a synthesizer at AMD on Wheels?
 ------------------------------------------------------
-TIMING: 0:45-3:00
+TIMING: 0:55-3:00
 
 SCRIPT:
 You may have noticed this synthesizer playing on the table today and wondered why it is here. Why a synthesizer? What does it do? What does it have to do with AMD? And what is the point of the demo?
@@ -41,7 +50,7 @@ LIVE DEMO: Have the KV260, FC25, DAC, and bench audio ready before presenting. A
 
 FALLBACK: If there is no sound within 15 seconds, say: "The live-demo gods require a sacrifice, so here is the recording." Play the backup clip. Do not debug on stage. Resume with: "So that is the object we are taking apart."
 
-SLIDE 3: The keyboard makes no sound at all
+SLIDE 4: The keyboard makes no sound at all
 --------------------------------------------
 TIMING: 3:00-4:20
 
@@ -60,28 +69,52 @@ The controller tells it what I am doing. The AMD board is the instrument.
 
 CUE: Point left to right: controller, MIDI bytes, Kria, sound. Let "charcuterie board" land before continuing.
 
-SLIDE 4: An FPGA is a box of digital building blocks
+SLIDE 5: AMD Kria K26 SOM Overview
+-----------------------------------
+TIMING: 4:20-5:00
+
+SCRIPT:
+First, the AMD Kria K26 SOM: a production-ready adaptive system-on-module built around Zynq UltraScale+ MPSoC architecture.
+
+It combines Arm processing, programmable logic, memory and high-bandwidth interfaces in a compact module. For this instrument, EDF Linux runs the control plane on the Arm cores while the programmable logic becomes the deterministic audio machine. The KV260 is the starter kit carrying the K26 SOM; the SOM is the production product.
+
+CUE: Keep this to product identity and why heterogeneous adaptive compute fits the application. Do not read every specification.
+
+SLIDE 6: K26 programmable logic becomes your machine
 -----------------------------------------------------
-TIMING: 4:20-5:50
+TIMING: 5:00-5:50
 
 SCRIPT:
 Instead of meats and cheeses, the centre of that board is a device containing an FPGA.
 
-Joachim has already taken us much deeper into FPGA design, but here is the thirty-second version. A CPU is an extraordinarily complicated, fixed machine. It runs instructions and is designed to do almost anything reasonably well.
+Joachim has already taken us much deeper into FPGA design, but here is the thirty-second version. If a CPU is like this — a huge, finished LEGO Colosseum — it is an extraordinarily complicated, fixed machine. It runs instructions and is designed to do almost anything reasonably well.
 
-An FPGA starts more like a box of digital building blocks: logic, memory, arithmetic, and connections. We configure those pieces into the circuit that our application needs.
+An FPGA is more like this: a pile of pieces. Logic, memory, arithmetic, and connections, waiting to become the circuit that our application needs.
 
-So with a CPU, I express the problem as instructions for an existing machine. With an FPGA, I can make the machine become the solution. For this project, those loose pieces become oscillators, envelopes, filters, mixers, effects, control registers, and an audio interface, all operating together.
+With a CPU, I express the problem as instructions for an existing machine. With an FPGA, I can make the machine become the solution.
 
-Why would we accept the extra engineering difficulty? Because sometimes we do not want a machine that can do anything. We want a machine that is extremely good at one specific thing, with explicit timing and dedicated parallel hardware.
+Which raises the obvious question: why on earth would I want the pile?
 
-That specific thing here is real-time digital signal processing.
+CUE: Reveal the Colosseum first, then the pile. Let the question hang before advancing.
 
-CUE: Reveal the analogy from left to right: fixed CPU, loose FPGA pieces, purpose-built circuit.
+SLIDE 7: Configure exactly the hardware you need
+-------------------------------------------------
+TIMING: 5:50-6:30
 
-SLIDE 5: FPGAs excel at real-time digital signal processing
-------------------------------------------------------------
-TIMING: 5:50-7:20
+SCRIPT:
+Because I can turn those pieces into a purpose-built machine that does one thing extremely well — like building the car instead of asking the Colosseum to drive.
+
+Or I can add the one thing an existing system is missing: a custom interface, a real-time data path, a hardware accelerator, or some strange piece of glue logic that no standard processor provides.
+
+An FPGA can be the machine, or it can be the missing part of a larger machine.
+
+For this project, the pieces become oscillators, envelopes, filters, mixers, effects, control registers, and an audio interface. The one specific job is real-time digital signal processing.
+
+CUE: Contrast the absurdly polished car with the deliberately improvised patch. The joke should lead directly into the serious architectural point.
+
+SLIDE 8: K26 programmable logic excels at real-time DSP
+--------------------------------------------------------
+TIMING: 6:30-7:20
 
 SCRIPT:
 Digital signal processing, or DSP, begins with a stream of numbers changing over time. That stream might come from a radio, a camera, a radar, a microphone, or a sensor.
@@ -90,16 +123,10 @@ Sometimes we analyse it to extract information. Sometimes we transform it to cre
 
 In telecommunications, the sample rates and processing loads can be enormous. That combination of regular dataflow, parallel arithmetic, and hard throughput requirements is exactly where FPGAs shine.
 
-But when I hear the phrase digital signal processing, I do not first think about phased arrays or radio waves. I am a musician, so I think about sound waves.
+CUE: Let the phased-array animation establish conventional DSP. Emphasize regular dataflow, parallel arithmetic, and fixed throughput before moving to the CPU comparison.
 
-Sound is also a never-ending stream of samples. A synthesizer is a particularly nice demonstration because we are not merely analysing the stream. We are constructing it in real time from performance events: sixteen voices, oscillators, wave shaping, filters, envelopes, modulation, mixing, reverb, output filtering, and conversion to PCM.
-
-And unlike an offline render, the next sample is always due on time.
-
-CUE: Let the phased-array animation establish conventional DSP, then gesture to the musician photo for the personal pivot.
-
-SLIDE 6: A CPU is fast - when audio gets its turn
---------------------------------------------------
+SLIDE 9: When I think of DSP...
+--------------------------------
 TIMING: 7:20-8:50
 
 SCRIPT:
@@ -109,15 +136,38 @@ A CPU has many responsibilities: interrupts, system calls, the operating system,
 
 So we collect a batch of samples, process the batch, and play it while preparing the next one. The buffer gives the software some scheduling slack.
 
+Sure, we have lots of audio running on CPUs all day, every day, and it sounds fine. But I guarantee you have heard this sound before.
+
+[CLICK the embedded audio clip.]
+
+That is a deadline miss. Tiny missing sections create discontinuities, and those discontinuities are audible as the familiar crackle and pop.
+
 That works beautifully until a deadline is missed. If the next buffer is not ready, the waveform is discontinuous. You hear a crack or a pop. At sufficient volume, that is not only unpleasant; it can be hostile to ears and speakers.
 
 A real-time operating system helps us control scheduling, but it does not magically prove the whole application will meet every deadline under every condition. We still have software state, scheduling, and failure modes.
 
 The FPGA lets us approach the audio path differently.
 
-SLIDE 7: The FPGA gives every sample its own hardware path
------------------------------------------------------------
-TIMING: 8:50-10:10
+MEDIA: The embedded clip is built from the manually edited royalty-free WAV. The deleted sections and resulting discontinuities are intentional. Regenerating the deck preserves the WAV and re-embeds its current contents.
+
+SLIDE 10: A CPU is fast - when audio gets its turn
+---------------------------------------------------
+TIMING: 8:50-9:30
+
+SCRIPT:
+But when I hear the phrase digital signal processing, I do not first think about phased arrays or radio waves.
+
+I am a musician, so I think about sound waves.
+
+Sound is also a never-ending stream of samples. A synthesizer is a particularly nice demonstration because we are not merely analysing the stream. We are constructing it in real time from performance events: sixteen voices, oscillators, wave shaping, filters, envelopes, modulation, mixing, reverb, output filtering, and conversion to PCM.
+
+And unlike an offline render, the next sample is always due on time.
+
+CUE: Let the music picture own the slide. This is the personal pivot from general FPGA DSP to the synthesizer.
+
+SLIDE 11: K26 programmable logic gives every sample a hardware path
+--------------------------------------------------------------------
+TIMING: 9:30-10:50
 
 SCRIPT:
 In the programmable logic, every sample follows the same physical path: voices, mix, effects, output. The circuit has no operating-system scheduler in that path and no software process that can decide to take a little nap.
@@ -132,9 +182,9 @@ That determinism is powerful for audio. It is also where the difficulty begins.
 
 CUE: Follow the sample path across the slide, then point to the evenly spaced sample train.
 
-SLIDE 8: Deterministic hardware is powerful - and difficult
-------------------------------------------------------------
-TIMING: 10:10-11:30
+SLIDE 12: Vitis HLS changes the iteration economics
+----------------------------------------------------
+TIMING: 10:50-12:10
 
 SCRIPT:
 If I am writing software for a Raspberry Pi and want to mix two audio streams, I write a loop, add the samples, manage the numeric range, and move on.
@@ -153,39 +203,51 @@ And I had exactly the kind of slightly unreasonable experiment needed to test it
 
 CUE: Pause before the thesis line. Deliver it with conviction, but let the humour show.
 
-SLIDE 9: A new tool met an old idea
-------------------------------------
-TIMING: 11:30-12:30
+SLIDE 13: What I Used
+----------------------
+TIMING: 12:10-12:20
 
 SCRIPT:
-AMD recently introduced AMD Ross. In AMD's words, Ross spans software, silicon, and board design to accelerate embedded-system design, optimization, debug, and deployment. Unlike a generic assistant, it is built around AMD embedded development environments, AMD engineering knowledge, and expert-authored methodologies.
+Now: what I used.
 
-I had the new tool. I also had this old idea: build a proper polyphonic synthesizer in programmable logic.
+CUE: This begins the AMD product section: K26 SOM, Vitis HLS, and Ross.
 
-So my first thought was not, "Let us make a tiny tutorial that cannot possibly fail." It was, "Let us give Ross the bucket-list project and see what happens."
-
-We have now covered what the object is and why FPGA audio is interesting. The rest of the talk is the engineering story: how intent became a specification, how the agents executed a plan, where they went wrong, how the evidence corrected the trajectory, and how the physical board had the final vote.
-
-SLIDE 10: Meet the four players
---------------------------------
-TIMING: 12:30-13:45
+SLIDE 14: AMD Vitis HLS: High-level Algorithm Design in C/C++
+--------------------------------------------------------------
+TIMING: 12:20-13:00
 
 SCRIPT:
-There are four players in this build.
+Second, AMD Vitis HLS. I describe the signal-processing algorithm in structured C and C++; Vitis HLS synthesizes it into RTL for programmable logic, with Vivado synthesis underneath.
 
-First, the Kria KV260. That is the hardware platform where the instrument runs. The Arm processors run Linux and the control software; the FPGA fabric becomes the audio machine.
+That gives me a faster iteration loop: C simulation for function, synthesis for latency, throughput and resources, and C/RTL co-simulation for generated hardware. It lets the same algorithm explore different hardware architectures through code and directives rather than manually rewriting every pipeline in RTL.
 
-Second, a completely ordinary USB MIDI controller. It supplies notes, velocity, and four dial movements. It makes no sound itself.
+CUE: Connect this directly to the measured timing trade-off later in the talk.
 
-Third, Vitis HLS. I describe the signal-processing algorithm in C and C++. Vitis HLS converts that into RTL and provides C simulation, synthesis, co-simulation, latency, resource, and timing estimates. Those estimates guide us; routed Vivado evidence remains the final implementation evidence.
+SLIDE 15: AMD Ross: Your Agentic AI Assistant for Embedded Development
+-----------------------------------------------------------------------
+TIMING: 13:00-13:45
 
-Fourth, AMD Ross. Ross is the agentic collaborator operating across the engineering loop: editing sources, invoking the AMD tools, reading reports, diagnosing failures, and carrying evidence into the next iteration.
+SCRIPT:
+Third, AMD Ross: AMD's agentic AI assistant for embedded development across adaptive and x86 compute.
 
-Hardware, performance input, implementation evidence, and an agentic collaborator. The engineer coordinates all four.
+Ross connects an agent to AMD tools and documentation, supplies AMD-authored skills and methodologies, and carries context across the flow from architecture through implementation, debug and deployment. In this project it helped execute the engineering workflow around the K26 SOM, Vitis HLS and Vivado while I retained responsibility for architecture, evidence, trade-offs and acceptance.
 
-SLIDE 11: Intent became a plan the agents could execute
+So those are the three AMD ingredients: the adaptive-compute product, the algorithm-to-hardware tool, and the agentic engineering assistant.
+
+CUE: Do not enumerate every logo. Land the three-product message and move into the repeatable method.
+
+SLIDE 16: How I Did It (and how you can too)
+---------------------------------------------
+TIMING: 13:45-13:55
+
+SCRIPT:
+Finally: how I did it — and how you can too.
+
+CUE: Transition from the product ingredients to the repeatable engineering method.
+
+SLIDE 17: Intent became a plan the agents could execute
 --------------------------------------------------------
-TIMING: 13:45-16:15
+TIMING: 13:55-16:15
 
 SCRIPT:
 The whole project began with a sentence very close to this:
@@ -208,7 +270,7 @@ And then, inevitably, one of the agents became very productive in the wrong dire
 
 CUE: Move across the four cards slowly. This is the central process slide; do not rush it.
 
-SLIDE 12: The target was never ambiguous
+SLIDE 18: The target was never ambiguous
 -----------------------------------------
 TIMING: 16:15-17:30
 
@@ -225,7 +287,7 @@ Fewer cycles would be pleasant. A faster critical path was necessary. That disti
 
 Watch what happened to the two columns.
 
-SLIDE 13: It improved everything except what mattered
+SLIDE 19: It improved everything except what mattered
 ------------------------------------------------------
 TIMING: 17:30-19:30
 
@@ -246,7 +308,7 @@ So I discarded the pass. Saving area was not harmful, but it did not purchase ac
 
 ATTRIBUTION: Describe this only as an early agentic or Codex pass. Do not claim AMD Ross made this specific reciprocal-multiply change.
 
-SLIDE 14: The right trade-off closed timing
+SLIDE 20: The right trade-off closed timing
 --------------------------------------------
 TIMING: 19:30-21:45
 
@@ -267,7 +329,7 @@ The complete loop is intent, implementation, evidence, judgment, and correction.
 
 And even this green HLS result was not the end. An estimate is not a routed design, and a routed design is not yet a working instrument.
 
-SLIDE 15: The real KV260 had the final vote
+SLIDE 21: The real KV260 had the final vote
 --------------------------------------------
 TIMING: 21:45-25:00
 
@@ -294,7 +356,7 @@ The product was not finished when it compiled. It was finished when the physical
 
 OPTIONAL LIVE CHECK: If the terminal is already prepared, show identity and overrun count. Do not type or debug commands live.
 
-SLIDE 16: Cheaper engineering creates more engineering
+SLIDE 22: Cheaper engineering creates more engineering
 -------------------------------------------------------
 TIMING: 25:00-27:15
 
@@ -313,7 +375,7 @@ The synthesizer is valuable as a demonstration, but the broader result is permis
 
 Which raises the obvious question: if producing the implementation becomes easier, what is the engineer for?
 
-SLIDE 17: The scarce skill moves upward
+SLIDE 23: The scarce skill moves upward
 ----------------------------------------
 TIMING: 27:15-29:15
 
@@ -326,7 +388,7 @@ The engineer chooses a valuable goal. The engineer turns a conversation into an 
 
 The engineer also recognizes agentic tunnel vision. When an agent proudly saves one thousand five hundred LUTs while missing the clock target by exactly the same amount, somebody must say: impressive, irrelevant, try again.
 
-AMD Ross and the AMD development stack can perform enormous amounts of implementation and tool work. That does not make engineering judgment less important. It makes judgment the limiting resource.
+AMD Ross and the AMD development stack can perform enormous amounts of implementation and tool work. The Kria K26 SOM gives that work a production-ready adaptive-compute platform on which to become a real system. That does not make engineering judgment less important. It makes judgment the limiting resource.
 
 So my conclusion is not that this is less engineering. It is that we can finally spend more of our time doing the engineering that matters.
 
@@ -334,7 +396,7 @@ So my conclusion is not that this is less engineering. It is that we can finally
 
 This began as one sentence, became a specification and a plan, moved through HLS, Vivado, and hardware-in-the-loop evidence, and ended as an instrument I can play.
 
-It is not less engineering. It is engineering - and we can do so much more.
+That is the customer message: AMD has the agentic AI tool, AMD Ross; AMD has the adaptive-compute product, the Kria K26 SOM; together they help engineers deliver more ambitious systems faster.
 
 Thank you.
 
